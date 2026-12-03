@@ -626,7 +626,259 @@ ${src.slice(0, 500)}
 
   return head + '（暂无该类型的规则模板）';
 }
-/* ---------- AI 调用（后端代理 / 离线规则引擎回退） ---------- */
+/* ---------- 可编辑 SVG 附图生成 ---------- */
+// 纯 rect/text/path 拼接，不用 foreignObject，保证 Inkscape / Illustrator / Visio 可直接打开编辑，
+// 也能插入 Word / PPT 后取消组合逐个挪动。
+const FIG_FONT = "-apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif";
+
+function figWrapText(s, perLine, maxLines) {
+  const t = String(s || '').trim();
+  const out = [];
+  for (let i = 0; i < t.length && out.length < maxLines; i += perLine) {
+    out.push(t.slice(i, i + perLine));
+  }
+  if (t.length > perLine * maxLines) out[maxLines - 1] = out[maxLines - 1].slice(0, perLine - 1) + '…';
+  return out;
+}
+
+function figTextLines(lines, cx, cy, fs, fill, bold) {
+  const lh = fs * 1.35;
+  const start = cy - (lines.length - 1) * lh / 2;
+  return lines.map((l, i) =>
+    '<text x="' + cx + '" y="' + (start + i * lh) + '" font-family="' + FIG_FONT + '" font-size="' + fs +
+    '" fill="' + fill + '" text-anchor="middle" dominant-baseline="middle"' +
+    (bold ? ' font-weight="600"' : '') + '>' + esc(l) + '</text>').join('');
+}
+
+function buildFlowSVG(items, title) {
+  const W = 640, boxW = 440, boxH = 56, gap = 30, padTop = 54, padBottom = 30;
+  const H = padTop + items.length * boxH + (items.length - 1) * gap + padBottom;
+  const cx = W / 2, x = (W - boxW) / 2;
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">';
+  s += '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>';
+  if (title) s += figTextLines([title], cx, 26, 15, '#1a1d21', true);
+  items.forEach((it, i) => {
+    const y = padTop + i * (boxH + gap);
+    const first = i === 0, last = i === items.length - 1;
+    const fill = first ? '#e9f2fb' : (last ? '#e8f5ec' : '#ffffff');
+    const stroke = first ? '#185fa5' : (last ? '#157a3c' : '#9aa4b2');
+    s += '<rect x="' + x + '" y="' + y + '" width="' + boxW + '" height="' + boxH + '" rx="10" ry="10" fill="' + fill +
+      '" stroke="' + stroke + '" stroke-width="1.6"/>';
+    s += figTextLines(figWrapText(it, 26, 2), cx, y + boxH / 2, 13.5, '#1a1d21', false);
+    if (i < items.length - 1) {
+      const y1 = y + boxH, y2 = y1 + gap;
+      s += '<line x1="' + cx + '" y1="' + y1 + '" x2="' + cx + '" y2="' + (y2 - 8) + '" stroke="#6b7280" stroke-width="1.6"/>';
+      s += '<path d="M' + cx + ' ' + y2 + ' L' + (cx - 5) + ' ' + (y2 - 9) + ' L' + (cx + 5) + ' ' + (y2 - 9) + ' Z" fill="#6b7280"/>';
+    }
+  });
+  return s + '</svg>';
+}
+
+function buildBlockSVG(items, title) {
+  const cols = Math.min(3, items.length);
+  const boxW = 180, boxH = 76, gx = 26, gy = 30, padTop = 54, padSide = 28;
+  const rows = Math.ceil(items.length / cols);
+  const W = padSide * 2 + cols * boxW + (cols - 1) * gx;
+  const H = padTop + rows * boxH + (rows - 1) * gy + 24;
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">';
+  s += '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>';
+  if (title) s += figTextLines([title], W / 2, 26, 15, '#1a1d21', true);
+  const pos = [];
+  items.forEach((it, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    const x = padSide + c * (boxW + gx);
+    const y = padTop + r * (boxH + gy);
+    pos.push({ x, y });
+    s += '<rect x="' + x + '" y="' + y + '" width="' + boxW + '" height="' + boxH + '" rx="10" ry="10" fill="#f7f9fc" stroke="#9aa4b2" stroke-width="1.6"/>';
+    s += figTextLines(figWrapText(it, 11, 3), x + boxW / 2, y + boxH / 2, 12.5, '#1a1d21', false);
+  });
+  // 顺序连线：同行向右，换行则折回
+  for (let i = 0; i < pos.length - 1; i++) {
+    const a = pos[i], b = pos[i + 1];
+    if (a.y === b.y) {
+      const y = a.y + boxH / 2;
+      s += '<line x1="' + (a.x + boxW) + '" y1="' + y + '" x2="' + (b.x - 8) + '" y2="' + y + '" stroke="#6b7280" stroke-width="1.4"/>';
+      s += '<path d="M' + b.x + ' ' + y + ' L' + (b.x - 9) + ' ' + (y - 4.5) + ' L' + (b.x - 9) + ' ' + (y + 4.5) + ' Z" fill="#6b7280"/>';
+    } else {
+      const cxA = a.x + boxW / 2, cxB = b.x + boxW / 2;
+      const yA = a.y + boxH, yB = b.y;
+      const midY = (yA + yB) / 2;
+      s += '<path d="M' + cxA + ' ' + yA + ' L' + cxA + ' ' + midY + ' L' + cxB + ' ' + midY + ' L' + cxB + ' ' + (yB - 8) +
+        '" fill="none" stroke="#6b7280" stroke-width="1.4"/>';
+      s += '<path d="M' + cxB + ' ' + yB + ' L' + (cxB - 4.5) + ' ' + (yB - 9) + ' L' + (cxB + 4.5) + ' ' + (yB - 9) + ' Z" fill="#6b7280"/>';
+    }
+  }
+  return s + '</svg>';
+}
+
+/** 解析模型输出的【附图数据】块 */
+function parseFigureData(text) {
+  const m = /【附图数据】([\s\S]*?)(?=\n【|\n#|$)/.exec(text);
+  if (!m) return [];
+  const figs = [];
+  m[1].split('\n').forEach(line => {
+    const t = line.trim().replace(/^[-*]\s*/, '');
+    const mm = /^(图\s*\d+)\s*[:：]\s*([^|]+)\|(.+)$/.exec(t);
+    if (!mm) return;
+    const kind = mm[2].trim();
+    const items = mm[3].split('|').map(x => x.trim()).filter(Boolean);
+    if (!items.length) return;
+    figs.push({ name: mm[1].replace(/\s+/g, ''), kind, items });
+  });
+  return figs;
+}
+
+function renderFigures(figs) {
+  if (!figs.length) return '';
+  return '<div class="fig-section"><div class="fs-head">附图（可编辑 SVG）' +
+    '<span class="fs-hint">下载后可用 Inkscape / Illustrator / Visio 打开修改，也可插入 Word、PPT</span></div>' +
+    figs.map((f, i) => {
+      const isFlow = /流程|步骤|方法/.test(f.kind);
+      const svg = isFlow ? buildFlowSVG(f.items, f.name + '  ' + f.kind)
+                         : buildBlockSVG(f.items, f.name + '  ' + f.kind);
+      return '<div class="fig-wrap" data-name="' + esc(f.name) + '">' +
+        '<div class="fig-toolbar"><span class="fig-label">' + esc(f.name) + ' · ' + esc(f.kind) + '</span>' +
+        '<button class="btn sm ghost" onclick="downloadSVG(this)">下载 SVG</button>' +
+        '<button class="btn sm ghost" onclick="copySVG(this)">复制代码</button></div>' +
+        '<div class="fig-canvas">' + svg + '</div></div>';
+    }).join('') + '</div>';
+}
+
+function downloadSVG(btn) {
+  const wrap = btn.closest('.fig-wrap');
+  const svg = wrap.querySelector('svg').outerHTML;
+  const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + svg], { type: 'image/svg+xml;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (wrap.dataset.name || '附图') + '.svg';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('已下载 SVG，可直接编辑');
+}
+
+function copySVG(btn) {
+  const wrap = btn.closest('.fig-wrap');
+  const svg = wrap.querySelector('svg').outerHTML;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(svg).then(() => toast('SVG 代码已复制')).catch(() => toast('复制失败，请用下载'));
+  } else {
+    toast('请使用「下载 SVG」');
+  }
+}
+
+/** 模型有时会把示例里的"步骤一/模块一"原样抄回来，这类附图没有信息量，直接丢弃 */
+const FIG_PLACEHOLDER = /^(步骤|模块|环节|step|module)\s*[一二三四五六七八九十\d]*$/i;
+
+function figsUseful(figs) {
+  return figs.map(f => {
+    const real = f.items.filter(it => !FIG_PLACEHOLDER.test(String(it).trim()));
+    if (real.length < 2 || real.length < Math.ceil(f.items.length / 2)) return null;
+    return Object.assign({}, f, { items: real });
+  }).filter(Boolean);
+}
+
+/** 正文没带附图数据时的兜底：让模型只输出附图结构，速度很快 */
+async function genFigure(btn) {
+  const text = window._lastDraftText || '';
+  if (!text) { toast('没有可用的专利内容'); return; }
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> 生成中…';
+  try {
+    const sys = '你是专利绘图数据生成器。只输出下面格式，不要解释文字、不要代码块：\n' +
+      '【附图数据】\n' +
+      '图1: 流程图 | 试剂制备 | 样本孵育 | 磁分离清洗 | 信号检测 | 结果计算\n' +
+      '图2: 框图 | 试剂模块 | 反应模块 | 磁分离模块 | 检测模块\n' +
+      '要求：必须从用户给的方法里提取真实步骤名和模块名，禁止写"步骤一""模块一"这类占位；' +
+      '每条不超过 18 字；图1 取 5-8 条，图2 取 4-6 条；用竖线分隔。';
+    const res = await fetch(CFG.apiBase, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'figure', domain: currentDomain, system: sys,
+        prompt: '根据以下专利内容提炼方法流程图与装置结构框图：\n' + text.slice(0, 2500)
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    const figs = figsUseful(parseFigureData(data.text || ''));
+    if (!figs.length) throw new Error('模型只返回了占位步骤名，请再试一次');
+    const box = document.getElementById('figFallback');
+    if (box) box.outerHTML = renderFigures(figs);
+    toast('附图已生成，可下载 SVG 编辑');
+  } catch (e) {
+    toast('生成失败：' + e.message);
+    btn.disabled = false;
+    btn.innerHTML = old;
+  }
+}
+
+/* ---------- 检索结果渲染 ---------- */
+function renderPatentCards(ret) {
+  return '<div class="patent-grid">' + ret.patents.map((p, i) => {
+    const num = String(p.number || '');
+    const links = (p.links && p.links.length) ? p.links : (p.url ? [{ label: '查看', url: p.url }] : []);
+    const main = links.find(l => l.primary) || links[0];
+    const others = links.filter(l => l !== main);
+    const dates = [p.filingDate ? '申请 ' + p.filingDate : '', p.publicationDate ? '公开 ' + p.publicationDate : '']
+      .filter(Boolean).join(' · ');
+    const assignee = p.assignee && p.assignee !== '（公开页未披露）' ? p.assignee : '';
+    const metaLine = [assignee, dates].filter(Boolean).join(' · ');
+    const weak = ret.fromSeed && typeof p.score === 'number' && p.score < 8;
+
+    return '<div class="patent-card' + (weak ? ' weak' : '') + '">' +
+      '<div class="pc-top">' +
+        '<span class="pc-idx">' + (i + 1) + '</span>' +
+        (main ? '<a class="pc-num" href="' + esc(main.url) + '" target="_blank" rel="noopener" title="在' + esc(main.label) + '查看">' + esc(num) + ' ↗</a>'
+              : '<span class="pc-num">' + esc(num) + '</span>') +
+        (weak ? '<span class="pc-tag">同领域</span>' : '') +
+      '</div>' +
+      '<div class="pc-title">' + esc(p.title) + '</div>' +
+      (metaLine ? '<div class="pc-meta">' + esc(metaLine) + '</div>' : '') +
+      (p.snippet ? '<div class="pc-snippet">' + esc(p.snippet) + '</div>' : '') +
+      '<div class="pc-links">' +
+        links.map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener" class="pc-link' +
+          (l === main ? ' main' : '') + '">' + esc(l.label) + '</a>').join('') +
+      '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function renderRetrieval(ret) {
+  if (!ret || !ret.ok || !ret.patents || !ret.patents.length) {
+    if (ret && !ret.ok) {
+      return '<div class="notice" style="margin-bottom:16px"><span class="ni">!</span><div><b>本次未取到真实专利</b><br>' +
+        esc(ret.error || '检索源暂时不可用') + '<br><span style="color:var(--ink-3)">可稍后重试；下方分析基于领域知识，请以官方库核实为准。</span></div></div>';
+    }
+    return '';
+  }
+  let tag, tone;
+  if (ret.live) { tag = '实时联网检索 · ' + (ret.source || ''); tone = 'ok'; }
+  else if (ret.fromSeed) { tag = '情报库真实专利 · 数据日期 ' + String(ret.fetchedAt || '').slice(0, 10); tone = 'seed'; }
+  else { tag = '联网检索缓存 · ' + (ret.source || ''); tone = 'ok'; }
+
+  const relTxt = (ret.matchedCount === 0)
+    ? '未找到与主题直接匹配的专利，以下为同领域真实专利'
+    : (ret.matchedCount + ' 件与检索主题直接相关');
+
+  let html = '<div class="retrieval-bar ' + tone + '">' +
+    '<span class="rb-dot"></span><b>' + esc(tag) + '</b>' +
+    '<span class="rb-sep">·</span>' + ret.patents.length + ' 件' +
+    '<span class="rb-sep">·</span>' + esc(relTxt) + '</div>';
+
+  html += '<div class="patent-section">' +
+    '<div class="ps-head">检索到的真实专利<span class="ps-hint">点击专利号或站点标签可跳转核验</span></div>' +
+    renderPatentCards(ret) + '</div>';
+
+  if (ret.warning) {
+    html += '<details class="warn-box"><summary>检索说明</summary><div>' + esc(ret.warning) + '</div></details>';
+  }
+  return html;
+}
+
+/* ---------- AI 调用：优先流式，逐字显示 ---------- */
 async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
   const btn = document.getElementById(btnId);
   const result = document.getElementById(resultId);
@@ -634,89 +886,156 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
   const box = document.getElementById(boxId || (resultId + 'Box'));
   const original = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span> 生成中，请稍候…';
-  result.innerHTML = '<div class="loading"><span class="spin"></span> 正在整理内容，请稍候…</div>';
-  meta.textContent = '';
-  if (box && box.scrollIntoView) setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  btn.innerHTML = '<span class="spin"></span> 生成中…';
+  result.innerHTML = '<div class="skeleton"><div class="sk-line w60"></div><div class="sk-line w90"></div><div class="sk-line w75"></div></div>';
+  meta.textContent = '准备中…';
+  if (box && box.scrollIntoView) setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 
   const { sys, user } = buildPrompt(kind, userContent);
+
+  if (!aiOnline || !CFG.apiBase) {
+    const text = ruleEngine(kind, userContent);
+    cache[resultId] = text;
+    result.innerHTML =
+      '<div class="notice" style="border-color:var(--red)"><span class="ni">!</span><div>' +
+      '<b>本机代理未连接，无法检索真实专利、也没有调用模型</b><br>' +
+      '本平台的真实检索与生成能力由本机的代理服务提供（<code>http://127.0.0.1:8787</code>）。' +
+      '请先双击运行 <code>server/start.bat</code> 启动代理，再点下方「重新检测」。<br>' +
+      '<span style="color:var(--ink-3)">若你是从 GitHub Pages 打开本页：浏览器会拦截网页访问本机服务，请直接改为访问 ' +
+      '<code>http://127.0.0.1:8787/</code>（同源页面）。</span>' +
+      '<div style="margin-top:10px"><button class="btn sm" onclick="detectAI()">重新检测</button> ' +
+      '<button class="btn sm ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button></div>' +
+      '</div></div>' +
+      '<details style="margin-top:14px"><summary style="cursor:pointer;color:var(--ink-3);font-size:13px">' +
+      '展开查看规则引擎草稿（结构参考，不含任何真实专利数据）</summary><div style="margin-top:12px">' +
+      mdRender(text) + '</div></details>';
+    meta.textContent = '未连接代理 · 规则引擎草稿（无真实专利、未调用模型）';
+    toast('未连接本机代理：请运行 server/start.bat，或访问 http://127.0.0.1:8787/');
+    btn.disabled = false; btn.innerHTML = original;
+    return;
+  }
+
+  const streamUrl = CFG.apiBase.replace(/\/api\/patent-ai\/?$/, '/api/stream');
+  const t0 = Date.now();
   try {
-    if (!aiOnline || !CFG.apiBase) {
-      const text = ruleEngine(kind, userContent);
-      cache[resultId] = text;
-      // 未连上代理时不冒充"生成结果"：先给出明确原因与恢复指引，模板仅作为折叠草稿
-      result.innerHTML =
-        '<div class="notice" style="border-color:var(--red)"><span class="ni">!</span><div>' +
-        '<b>本机代理未连接，无法检索真实专利、也没有调用模型</b><br>' +
-        '本平台的真实检索与生成能力由本机的代理服务提供（<code>http://127.0.0.1:8787</code>）。' +
-        '请先双击运行 <code>server/start.bat</code> 启动代理，再点下方「重新检测」。<br>' +
-        '<span style="color:var(--ink-3)">若你是从 GitHub Pages 打开本页：浏览器会拦截网页访问本机服务，请直接改为访问 ' +
-        '<code>http://127.0.0.1:8787/</code>（同源页面）。</span>' +
-        '<div style="margin-top:10px"><button class="btn sm" onclick="detectAI()">重新检测</button> ' +
-        '<button class="btn sm ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button></div>' +
-        '</div></div>' +
-        '<details style="margin-top:14px"><summary style="cursor:pointer;color:var(--ink-3);font-size:13px">' +
-        '展开查看规则引擎草稿（结构参考，不含任何真实专利数据）</summary><div style="margin-top:12px">' +
-        mdRender(text) + '</div></details>';
-      meta.textContent = '未连接代理 · 规则引擎草稿（无真实专利、未调用模型）';
-      toast('未连接本机代理：请运行 server/start.bat，或访问 http://127.0.0.1:8787/');
-      return;
-    }
-    const res = await fetch(CFG.apiBase, {
+    const res = await fetch(streamUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: kind, system: sys, prompt: user, domain: currentDomain })
     });
-    if (!res.ok) throw new Error('服务返回 HTTP ' + res.status);
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    const text = data.text || '';
-    if (!text) throw new Error('模型返回内容为空');
-    cache[resultId] = text;
-    const ret = data.retrieval;
-    let html = '';
-    if (ret && ret.ok && ret.patents && ret.patents.length) {
-      // 来源如实标注：实时检索 / 缓存 / 本地情报库，三者都是真实专利，但新鲜度不同
-      let tag, tone;
-      if (ret.live) { tag = '实时联网检索 · ' + (ret.source || 'Google Patents'); tone = 'ok'; }
-      else if (ret.fromSeed) { tag = '情报库真实专利 · 数据日期 ' + String(ret.fetchedAt || '').slice(0, 10); tone = 'seed'; }
-      else { tag = '联网检索缓存 · ' + (ret.source || ''); tone = 'ok'; }
-      const relTxt = (ret.matchedCount === 0)
-        ? '未找到与主题直接匹配的专利，以下为同领域真实专利'
-        : '其中 ' + ret.matchedCount + ' 件与检索主题直接相关';
-      html += '<div class="retrieval-bar ' + tone + '">' +
-        '<b>' + esc(tag) + '</b> · ' + ret.patents.length + ' 件 · ' + esc(relTxt) + '</div>';
-      html += '<div class="patent-list"><div class="patent-list-h">检索到的真实专利（点击专利号在 Google Patents 核验）</div>' +
-        ret.patents.map((p, i) => {
-          const num = String(p.number || '');
-          const href = p.url || (/^[A-Z]{2}\d/.test(num) ? 'https://patents.google.com/patent/' + encodeURIComponent(num) + '/zh' : '');
-          const label = (i + 1) + '. ' + esc(num);
-          const link = href ? '<a class="patent-no" href="' + esc(href) + '" target="_blank" rel="noopener">' + label + ' ↗</a>'
-                            : '<span class="patent-no">' + label + '</span>';
-          const dates = [p.filingDate ? '申请 ' + p.filingDate : '', p.publicationDate ? '公开 ' + p.publicationDate : '']
-            .filter(Boolean).join(' · ');
-          const metaLine = [p.assignee && p.assignee !== '（公开页未披露）' ? p.assignee : '', dates]
-            .filter(Boolean).join(' · ');
-          return '<div class="patent-item">' + link +
-            '<div class="patent-title">' + esc(p.title) + '</div>' +
-            (metaLine ? '<div class="patent-meta">' + esc(metaLine) + '</div>' : '') + '</div>';
-        }).join('') +
-        '</div>';
-      if (ret.warning) {
-        html += '<div class="notice" style="margin-bottom:14px"><span class="ni">i</span><div>' + esc(ret.warning) + '</div></div>';
-      }
-    } else if (ret && !ret.ok) {
-      html += '<div class="notice" style="margin-bottom:14px"><span class="ni">!</span><div><b>本次未取到真实专利</b><br>' +
-        esc(ret.error || '检索源暂时不可用') + '<br><span style="color:var(--ink-3)">可稍后重试；下方为模型基于领域知识生成的分析，请以官方库核实为准。</span></div></div>';
+
+    const ctype = String(res.headers.get('content-type') || '');
+    // 代理不支持流式（旧版或异常）→ 回退整段渲染
+    if (!res.ok || !ctype.includes('text/event-stream')) {
+      const data = await res.json().catch(() => ({ error: '服务返回 HTTP ' + res.status }));
+      if (data.error) throw new Error(data.error);
+      const text = data.text || '';
+      if (!text) throw new Error('模型返回内容为空');
+      cache[resultId] = text;
+      result.innerHTML = renderRetrieval(data.retrieval) + mdRender(text);
+      meta.textContent = CFG.domains[currentDomain].label + (data.model ? ' · ' + data.model : '');
+      return;
     }
-    html += mdRender(text);
-    result.innerHTML = html;
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder('utf-8');
+    let buf = '', text = '', ret = null, head = '', finalMeta = null;
+    let renderPending = false;
+
+    const paint = (streaming) => {
+      renderPending = false;
+      // 流式过程中 markdown 可能处于半截状态（表格/代码块未闭合），渲染失败就退回纯文本
+      let body;
+      try { body = mdRender(text); } catch (e) { body = '<pre class="raw">' + esc(text) + '</pre>'; }
+      result.innerHTML = head + body + (streaming ? '<span class="stream-caret"></span>' : '');
+    };
+    const schedule = () => {
+      if (renderPending) return;
+      renderPending = true;
+      setTimeout(() => paint(true), 80);
+    };
+
+    const handleBlock = (block) => {
+      const evM = /^event:\s*(.+)$/m.exec(block);
+      const dtM = /^data:\s*(.+)$/m.exec(block);
+      if (!dtM) return;
+      let obj;
+      try { obj = JSON.parse(dtM[1]); } catch (e) { return; }
+      const name = evM ? evM[1].trim() : 'message';
+      if (name === 'stage') {
+        meta.textContent = obj.msg || '';
+      } else if (name === 'patents') {
+        ret = obj;
+        head = renderRetrieval(obj);
+        paint(true);
+        meta.textContent = '已取到 ' + (obj.patents ? obj.patents.length : 0) + ' 件真实专利，模型生成中…';
+      } else if (name === 'first') {
+        meta.textContent = '已开始输出（首字 ' + (obj.ms / 1000).toFixed(1) + 's）';
+      } else if (name === 'delta') {
+        text += obj.t;
+        schedule();
+        const sec = ((Date.now() - t0) / 1000).toFixed(0);
+        meta.textContent = '生成中 · ' + text.length + ' 字 · ' + sec + 's';
+      } else if (name === 'done') {
+        finalMeta = obj;
+      } else if (name === 'error') {
+        throw new Error(obj.error);
+      }
+    };
+
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        handleBlock(block);
+      }
+    }
+    if (buf.trim()) handleBlock(buf);
+
+    if (!text) throw new Error('模型未返回内容');
+    cache[resultId] = text;
+
+    // 专利初稿：把【附图数据】转成可编辑 SVG 附图，并从正文里剥离原始数据块
+    let figs = [];
+    let displayText = text;
+    if (kind === 'draft') {
+      figs = figsUseful(parseFigureData(text));
+      if (figs.length) {
+        displayText = text.replace(/【附图数据】([\s\S]*?)(?=\n【[^】]+】\s*\n|\n##\s|$)/, '').trim();
+      }
+    }
+    const savedText = displayText;
+    window._lastDraftText = text;   // 供「生成附图」兜底使用
+    const finalPaint = () => {
+      let body;
+      try { body = mdRender(savedText); } catch (e) { body = '<pre class="raw">' + esc(savedText) + '</pre>'; }
+      result.innerHTML = head + body + renderFigures(figs);
+    };
+    finalPaint();
+    if (kind === 'draft' && !figs.length) {
+      result.insertAdjacentHTML('beforeend',
+        '<div class="fig-section" id="figFallback"><div class="fs-head">附图</div>' +
+        '<div class="notice" style="margin:0"><span class="ni">i</span><div>' +
+        '本次没有解析到结构化附图数据（模型未按格式输出）。' +
+        '<button class="btn sm" onclick="genFigure(this)">用当前内容生成附图</button>' +
+        '<br><span style="color:var(--ink-3)">生成的附图是 SVG，可用 Inkscape / Illustrator / Visio 编辑。</span>' +
+        '</div></div></div>');
+    }
+
     const srcTxt = (ret && ret.ok)
       ? (ret.live ? '实时检索' : (ret.fromSeed ? '情报库检索' : '缓存检索'))
       : '无检索结果';
-    meta.textContent = CFG.domains[currentDomain].label + ' · ' + srcTxt + (data.model ? ' · 模型 ' + data.model : '');
+    const secs = ((finalMeta && finalMeta.elapsedMs ? finalMeta.elapsedMs : (Date.now() - t0)) / 1000).toFixed(1);
+    meta.textContent = CFG.domains[currentDomain].label + ' · ' + srcTxt +
+      (ret && ret.patents ? ' ' + ret.patents.length + ' 件' : '') +
+      (finalMeta && finalMeta.model ? ' · ' + finalMeta.model : '') + ' · 用时 ' + secs + 's';
   } catch (e) {
-    result.innerHTML = '<div class="notice"><span class="ni">!</span><div><b>真实调用失败</b><br>' + esc(e.message) + '<br><span style="color:var(--ink-3)">请检查 server/config.json 的接口地址与密钥；或到「⚙ 设置」确认接口地址。代理未启动时会使用离线规则引擎。</span></div></div>';
+    result.innerHTML = '<div class="notice"><span class="ni">!</span><div><b>调用失败</b><br>' + esc(e.message) +
+      '<br><span style="color:var(--ink-3)">请检查 server/config.json 的接口地址与模型；模型推理较慢时请耐心等待。</span></div></div>';
     meta.textContent = '';
   } finally {
     btn.disabled = false;
