@@ -114,7 +114,17 @@ main{padding:36px 0 70px}
 .result-body blockquote{border-left:3px solid var(--line-2);padding-left:14px;color:var(--ink-2);margin:10px 0}
 .result-body hr{border:none;border-top:1px solid var(--line);margin:18px 0}
 .retrieval-bar{background:var(--green-soft);color:var(--green);border:1px solid var(--green);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:14px}
+.retrieval-bar.ok{background:var(--green-soft);color:var(--green);border-color:var(--green)}
+.retrieval-bar.seed{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .retrieval-warn{font-weight:400;color:var(--ink-3);font-size:11px}
+#offlineBanner{background:var(--red-soft);border-bottom:1px solid var(--red)}
+.ob-inner{max-width:1200px;margin:0 auto;padding:9px 24px;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--red);flex-wrap:wrap;justify-content:center}
+.ob-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
+.ob-btn{border:1px solid var(--red);background:var(--red);color:#fff;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.ob-btn-ghost{background:transparent;color:var(--red)}
+.ob-btn:hover{opacity:.85}
+a.patent-no{text-decoration:none}
+a.patent-no:hover{text-decoration:underline}
 .patent-list{border:1px solid var(--line);border-radius:8px;margin-bottom:18px;overflow:hidden}
 .patent-list-h{background:var(--surface-soft);padding:8px 12px;font-size:12px;font-weight:600;color:var(--ink-2)}
 .patent-item{padding:9px 12px;border-top:1px solid var(--line)}
@@ -188,6 +198,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <span class="domain-pill"><span class="dot"></span><span id="domainLabel">IVD/TDM</span></span>
     </div>
   </div>
+</div>
+
+<div id="offlineBanner" style="display:none;position:sticky;top:0;z-index:60">
+  <div class="ob-inner"><span class="ob-dot"></span><b>未检测到本机代理</b></div>
 </div>
 
 <div class="hero" id="hero">

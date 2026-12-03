@@ -8,12 +8,15 @@ let scopeMode = 'full';
 const cache = {};
 const API_KEY = 'patent_platform_api_base';
 let aiOnline = false;          // 代理/接口是否在线
+let modelReady = false;        // 代理在线且模型接口可用（否则仅能做真实检索）
 let aiMode = 'checking';       // 'online' | 'demo' | 'checking'
 
 // 载入已保存的 API 地址（URL 参数 ?api= 优先，便于临时分享）
 function loadApiBase() {
   const urlApi = new URLSearchParams(location.search).get('api');
-  const saved = urlApi || localStorage.getItem(API_KEY) || CFG.apiBase || '';
+  // 若页面本身由代理托管（同源 http://127.0.0.1:8787/），直接用相对路径，避免跨域
+  const isProxyOrigin = location.port === '8787';
+  const saved = urlApi || (isProxyOrigin ? '/api/patent-ai' : localStorage.getItem(API_KEY)) || CFG.apiBase || '';
   CFG.apiBase = saved;
   return saved;
 }
@@ -37,18 +40,37 @@ function updateApiStatus() {
   const badge = document.getElementById('apiStatusBadge');
   if (!badge) return;
   let text, bg, fg;
-  if (aiMode === 'online') { text = '真实 AI 已连接'; bg = 'var(--green-soft)'; fg = 'var(--green)'; }
+  if (aiMode === 'online') {
+    text = modelReady ? '已连接 · 检索+模型可用' : '已连接 · 仅检索（未配模型）';
+    bg = 'var(--green-soft)'; fg = 'var(--green)';
+  }
   else if (aiMode === 'checking') { text = '检测中…'; bg = 'var(--surface-soft)'; fg = 'var(--ink-3)'; }
-  else if (CFG.apiBase) { text = '接口未连通 · 规则引擎模式'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
-  else { text = '未配置 · 规则引擎模式'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
+  else if (CFG.apiBase) { text = '代理未连接'; bg = 'var(--red-soft)'; fg = 'var(--red)'; }
+  else { text = '未配置代理'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
   badge.textContent = text;
   badge.style.background = bg;
   badge.style.color = fg;
   const hint = document.getElementById('proxyHint');
   if (hint) {
     hint.innerHTML = aiMode === 'online'
-      ? '<b style="color:var(--green)">● 已连接本地代理</b>，四大工具将调用真实模型生成结果。'
-      : '<b style="color:var(--amber)">● 当前为离线规则引擎模式</b>。检索式与结构框架可直接复制使用，未编造数据。要启用大模型：运行 <code>start.bat</code> 并配置模型接口后刷新本页。';
+      ? '<b style="color:var(--green)">● 已连接本地代理</b>' +
+        (modelReady
+          ? '，四大工具会先联网检索真实专利，再调用真实模型生成。'
+          : '，可联网检索真实专利；模型接口尚未配置，将只返回检索到的原始专利数据。')
+      : '<b style="color:var(--red)">● 未连接本地代理</b>，无法检索真实专利也无法调用模型。要启用：在本机 <code>网站平台/server</code> 目录双击 <code>start.bat</code>，然后点「重新检测」；或直接访问 <code>http://127.0.0.1:8787/</code>。';
+  }
+  // 顶部醒目横幅：代理未连且已配置地址时显示
+  const banner = document.getElementById('offlineBanner');
+  if (banner) {
+    if (aiMode === 'demo' && CFG.apiBase && !aiOnline) {
+      banner.style.display = '';
+      banner.innerHTML = '<div class="ob-inner"><span class="ob-dot"></span><b>未检测到本机代理</b>，无法检索真实专利、也无法调用模型。请先运行 <code>server/start.bat</code> ' +
+        '<button class="ob-btn" onclick="detectAI()">重新检测</button>' +
+        '<button class="ob-btn ob-btn-ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button>' +
+        '<button class="ob-btn ob-btn-ghost" onclick="switchView(\'settings\')">查看设置</button></div>';
+    } else {
+      banner.style.display = 'none';
+    }
   }
 }
 
@@ -61,18 +83,27 @@ async function detectAI() {
   const health = base + '/health';
   try {
     const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 2500);
+    const t = setTimeout(() => ctl.abort(), 4000);
     const res = await fetch(health, { signal: ctl.signal, cache: 'no-store' });
     clearTimeout(t);
     if (!res.ok) throw new Error('health HTTP ' + res.status);
     const d = await res.json();
-    if (!d.configured) throw new Error('代理已启动但未配置模型接口');
+    // 只要代理在线就算连通：模型未配置时仍可联网检索真实专利
     aiOnline = true; aiMode = 'online';
+    modelReady = !!d.configured;
+    toast(modelReady
+      ? '已连接本地代理 · ' + (d.model || '模型可用') + ' · 检索源：' + (d.searchSource || '实时检索')
+      : '已连接本地代理（未配置模型）· 可检索真实专利，生成功能不可用');
   } catch (e) {
-    aiOnline = false; aiMode = 'demo';
+    aiOnline = false; aiMode = 'demo'; modelReady = false;
   }
   updateApiStatus();
 }
+// 页面重新可见时自动重连（用户启动代理后切回页面即可自动生效）
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !aiOnline) detectAI();
+});
+window.addEventListener('focus', () => { if (!aiOnline) detectAI(); });
 async function testApi() {
   if (!CFG.apiBase) { toast('请先填写并保存接口地址'); return; }
   toast('正在测试连接…');
@@ -613,9 +644,22 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
     if (!aiOnline || !CFG.apiBase) {
       const text = ruleEngine(kind, userContent);
       cache[resultId] = text;
-      result.innerHTML = mdRender(text);
-      meta.textContent = '离线规则引擎 · 领域：' + CFG.domains[currentDomain].label + '（未调用大模型）';
-      toast('未连接模型，已用规则引擎生成可直接使用的检索式与结构');
+      // 未连上代理时不冒充"生成结果"：先给出明确原因与恢复指引，模板仅作为折叠草稿
+      result.innerHTML =
+        '<div class="notice" style="border-color:var(--red)"><span class="ni">!</span><div>' +
+        '<b>本机代理未连接，无法检索真实专利、也没有调用模型</b><br>' +
+        '本平台的真实检索与生成能力由本机的代理服务提供（<code>http://127.0.0.1:8787</code>）。' +
+        '请先双击运行 <code>server/start.bat</code> 启动代理，再点下方「重新检测」。<br>' +
+        '<span style="color:var(--ink-3)">若你是从 GitHub Pages 打开本页：浏览器会拦截网页访问本机服务，请直接改为访问 ' +
+        '<code>http://127.0.0.1:8787/</code>（同源页面）。</span>' +
+        '<div style="margin-top:10px"><button class="btn sm" onclick="detectAI()">重新检测</button> ' +
+        '<button class="btn sm ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button></div>' +
+        '</div></div>' +
+        '<details style="margin-top:14px"><summary style="cursor:pointer;color:var(--ink-3);font-size:13px">' +
+        '展开查看规则引擎草稿（结构参考，不含任何真实专利数据）</summary><div style="margin-top:12px">' +
+        mdRender(text) + '</div></details>';
+      meta.textContent = '未连接代理 · 规则引擎草稿（无真实专利、未调用模型）';
+      toast('未连接本机代理：请运行 server/start.bat，或访问 http://127.0.0.1:8787/');
       return;
     }
     const res = await fetch(CFG.apiBase, {
@@ -632,18 +676,45 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
     const ret = data.retrieval;
     let html = '';
     if (ret && ret.ok && ret.patents && ret.patents.length) {
-      const tag = ret.fromSeed ? '情报库真实数据' : (ret.cached ? '联网检索（缓存）' : '联网实时检索');
-      html += '<div class="retrieval-bar">✓ 已联网检索 · ' + esc(tag) + ' · ' + ret.patents.length + ' 条真实专利' +
-        (ret.warning ? ' <span class="retrieval-warn">(' + esc(ret.warning.slice(0, 60)) + ')</span>' : '') + '</div>';
-      html += '<div class="patent-list"><div class="patent-list-h">检索到的真实专利（供核对）</div>' +
-        ret.patents.map((p, i) => '<div class="patent-item"><span class="patent-no">' + (i+1) + '. ' + esc(p.number) + '</span>' +
-          '<div class="patent-title">' + esc(p.title) + '</div>' +
-          '<div class="patent-meta">' + esc(p.assignee || '') + (p.publicationDate ? ' · ' + esc(p.publicationDate) : '') + '</div></div>').join('') +
+      // 来源如实标注：实时检索 / 缓存 / 本地情报库，三者都是真实专利，但新鲜度不同
+      let tag, tone;
+      if (ret.live) { tag = '实时联网检索 · ' + (ret.source || 'Google Patents'); tone = 'ok'; }
+      else if (ret.fromSeed) { tag = '情报库真实专利 · 数据日期 ' + String(ret.fetchedAt || '').slice(0, 10); tone = 'seed'; }
+      else { tag = '联网检索缓存 · ' + (ret.source || ''); tone = 'ok'; }
+      const relTxt = (ret.matchedCount === 0)
+        ? '未找到与主题直接匹配的专利，以下为同领域真实专利'
+        : '其中 ' + ret.matchedCount + ' 件与检索主题直接相关';
+      html += '<div class="retrieval-bar ' + tone + '">' +
+        '<b>' + esc(tag) + '</b> · ' + ret.patents.length + ' 件 · ' + esc(relTxt) + '</div>';
+      html += '<div class="patent-list"><div class="patent-list-h">检索到的真实专利（点击专利号在 Google Patents 核验）</div>' +
+        ret.patents.map((p, i) => {
+          const num = String(p.number || '');
+          const href = p.url || (/^[A-Z]{2}\d/.test(num) ? 'https://patents.google.com/patent/' + encodeURIComponent(num) + '/zh' : '');
+          const label = (i + 1) + '. ' + esc(num);
+          const link = href ? '<a class="patent-no" href="' + esc(href) + '" target="_blank" rel="noopener">' + label + ' ↗</a>'
+                            : '<span class="patent-no">' + label + '</span>';
+          const dates = [p.filingDate ? '申请 ' + p.filingDate : '', p.publicationDate ? '公开 ' + p.publicationDate : '']
+            .filter(Boolean).join(' · ');
+          const metaLine = [p.assignee && p.assignee !== '（公开页未披露）' ? p.assignee : '', dates]
+            .filter(Boolean).join(' · ');
+          return '<div class="patent-item">' + link +
+            '<div class="patent-title">' + esc(p.title) + '</div>' +
+            (metaLine ? '<div class="patent-meta">' + esc(metaLine) + '</div>' : '') + '</div>';
+        }).join('') +
         '</div>';
+      if (ret.warning) {
+        html += '<div class="notice" style="margin-bottom:14px"><span class="ni">i</span><div>' + esc(ret.warning) + '</div></div>';
+      }
+    } else if (ret && !ret.ok) {
+      html += '<div class="notice" style="margin-bottom:14px"><span class="ni">!</span><div><b>本次未取到真实专利</b><br>' +
+        esc(ret.error || '检索源暂时不可用') + '<br><span style="color:var(--ink-3)">可稍后重试；下方为模型基于领域知识生成的分析，请以官方库核实为准。</span></div></div>';
     }
     html += mdRender(text);
     result.innerHTML = html;
-    meta.textContent = (ret && ret.ok ? '联网检索+' : '真实生成 · ') + CFG.domains[currentDomain].label + (data.model ? ' · ' + data.model : '');
+    const srcTxt = (ret && ret.ok)
+      ? (ret.live ? '实时检索' : (ret.fromSeed ? '情报库检索' : '缓存检索'))
+      : '无检索结果';
+    meta.textContent = CFG.domains[currentDomain].label + ' · ' + srcTxt + (data.model ? ' · 模型 ' + data.model : '');
   } catch (e) {
     result.innerHTML = '<div class="notice"><span class="ni">!</span><div><b>真实调用失败</b><br>' + esc(e.message) + '<br><span style="color:var(--ink-3)">请检查 server/config.json 的接口地址与密钥；或到「⚙ 设置」确认接口地址。代理未启动时会使用离线规则引擎。</span></div></div>';
     meta.textContent = '';
