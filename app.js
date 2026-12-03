@@ -838,31 +838,71 @@ async function loadLocalSeed() {
 
 /* ---------- 外部检索平台 ----------
    上海市知识产权信息服务平台（专利检索分析系统，上海市知识产权局）
-   该站是 Vue hash 路由，检索结果存 localStorage，无法外部深链到结果页，
-   但支持表单预填：
-     #/form-search?ALL=<关键词或专利号>   表格检索（全部字段）
-     #/high-search?expr=<检索式>          高级检索
-   打开后输入框已填好，点一次「检索」即可。                             */
+   Vue hash 路由，检索结果存 localStorage，无法外部深链到结果页，但支持预填：
+     #/form-search?ALL=<关键词>            表格检索（全部字段，单框）
+     #/high-search?expr=<检索式>           高级检索（支持字段限定，可一次填号+名称）
+   该站字段代码（取自其高级检索页 char_list）：
+     AN 申请号 / PNM 公开号 / TI 专利名称 / AB 摘要 / PA 申请人 / IN 发明人
+     PIC 主分类号 / SIC 分类号 / LS 法律状态 / TA 名称+摘要 / ALL 关键词
+   打开后检索框已填好，点一次「检索」即出结果。                                 */
 const SIPA_BASE = 'https://xxfw.sipa.sh.gov.cn/search/#/';
-function sipaUrl(keyword, mode) {
-  const q = String(keyword || '').trim();
+
+// 检索式里不能出现未配对的括号/引号，否则平台解析报错
+function sipaClean(s) {
+  return String(s || '')
+    .replace(/[（）()"“”'']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function sipaUrl(keyword) {
+  const q = sipaClean(keyword);
   if (!q) return SIPA_BASE + 'home';
-  // 该平台自己跳转时用的就是这两种写法（见其前端 chunk21：query:{ALL:e} / query:{expr:"TI=(x) OR AB=(x) OR DES=(x)"}）
-  if (mode === 'expr') {
-    return SIPA_BASE + 'high-search?expr=' + encodeURIComponent('TI=(' + q + ') OR AB=(' + q + ') OR DES=(' + q + ')');
-  }
   return SIPA_BASE + 'form-search?ALL=' + encodeURIComponent(q);
 }
 
-function localPatentLinks(number) {
+/* 把「专利号 + 专利名称（+ 申请人）」拼成该平台的高级检索式，一次填好 */
+function sipaPatentExpr(number, title, assignee) {
+  const num = String(number || '').trim();
+  const zl = /^ZL(\d[\d.]*)$/i.exec(num);
+  const clauses = [];
+  if (zl) {
+    // 授权号 ZL202511372426.4 → 申请号 202511372426.4，同时按公开号 CN… 兜一份
+    clauses.push('AN=(' + zl[1] + ')');
+    clauses.push('PNM=(CN' + zl[1] + ')');
+  } else if (/^[A-Z]{2}\d/.test(num)) {
+    clauses.push('PNM=(' + num + ')');
+  } else if (num) {
+    clauses.push('ALL=(' + num + ')');
+  }
+  const t = sipaClean(title);
+  if (t) clauses.push('TI=(' + t + ')');
+  const pa = sipaClean(assignee && assignee !== '（公开页未披露）' ? assignee : '');
+  if (pa) clauses.push('PA=(' + pa + ')');
+  return clauses.join(' OR ');
+}
+
+function sipaPatentUrl(number, title, assignee) {
+  const expr = sipaPatentExpr(number, title, assignee);
+  if (!expr) return SIPA_BASE + 'home';
+  return SIPA_BASE + 'high-search?expr=' + encodeURIComponent(expr);
+}
+
+function localPatentLinks(number, title, assignee) {
   const n = String(number || '').trim();
   const zl = /^ZL(\d[\d.]*)$/i.exec(n);
   const appNo = zl ? 'CN' + zl[1] : '';
   const isPub = /^[A-Z]{2}\d/.test(n) && !zl;
   const key = appNo || n;
   const links = [];
-  // 上海平台放第一位：政府公益平台，无需订阅即可检索，国内直连
-  links.push({ label: '上海平台', url: sipaUrl(key), primary: true, tip: '打开后检索框已填好专利号，点「检索」' });
+  // 上海平台放第一位：政府公益平台，无需订阅即可检索，国内直连。
+  // 主链接走高级检索，把「专利号 + 名称 + 申请人」一次性填进去。
+  links.push({
+    label: '上海平台',
+    url: sipaPatentUrl(key, title, assignee),
+    primary: true,
+    tip: '打开后检索式已填好（号+名称+申请人），点「检索」即可'
+  });
   if (isPub) {
     links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(n) });
   } else if (appNo) {
@@ -909,7 +949,7 @@ async function localSearch(query, domainId, limit) {
       for (const bg of cnBigrams(ql)) if (text.includes(bg)) bgHit++;
       score += bgHit * 4;
       if (hitKeys.has(key)) score += 8;
-      all.push(Object.assign({}, p, { links: localPatentLinks(p.number), score }));
+      all.push(Object.assign({}, p, { links: localPatentLinks(p.number, p.title, p.assignee), score }));
     }
   }
   if (!all.length) return { ok: false, error: '情报库为空' };
