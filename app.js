@@ -629,8 +629,21 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
     const text = data.text || '';
     if (!text) throw new Error('模型返回内容为空');
     cache[resultId] = text;
-    result.innerHTML = mdRender(text);
-    meta.textContent = '真实生成 · 领域：' + CFG.domains[currentDomain].label + (data.model ? ' · 模型：' + data.model : '');
+    const ret = data.retrieval;
+    let html = '';
+    if (ret && ret.ok && ret.patents && ret.patents.length) {
+      const tag = ret.fromSeed ? '情报库真实数据' : (ret.cached ? '联网检索（缓存）' : '联网实时检索');
+      html += '<div class="retrieval-bar">✓ 已联网检索 · ' + esc(tag) + ' · ' + ret.patents.length + ' 条真实专利' +
+        (ret.warning ? ' <span class="retrieval-warn">(' + esc(ret.warning.slice(0, 60)) + ')</span>' : '') + '</div>';
+      html += '<div class="patent-list"><div class="patent-list-h">检索到的真实专利（供核对）</div>' +
+        ret.patents.map((p, i) => '<div class="patent-item"><span class="patent-no">' + (i+1) + '. ' + esc(p.number) + '</span>' +
+          '<div class="patent-title">' + esc(p.title) + '</div>' +
+          '<div class="patent-meta">' + esc(p.assignee || '') + (p.publicationDate ? ' · ' + esc(p.publicationDate) : '') + '</div></div>').join('') +
+        '</div>';
+    }
+    html += mdRender(text);
+    result.innerHTML = html;
+    meta.textContent = (ret && ret.ok ? '联网检索+' : '真实生成 · ') + CFG.domains[currentDomain].label + (data.model ? ' · ' + data.model : '');
   } catch (e) {
     result.innerHTML = '<div class="notice"><span class="ni">!</span><div><b>真实调用失败</b><br>' + esc(e.message) + '<br><span style="color:var(--ink-3)">请检查 server/config.json 的接口地址与密钥；或到「⚙ 设置」确认接口地址。代理未启动时会使用离线规则引擎。</span></div></div>';
     meta.textContent = '';
