@@ -847,9 +847,11 @@ const SIPA_BASE = 'https://xxfw.sipa.sh.gov.cn/search/#/';
 function sipaUrl(keyword, mode) {
   const q = String(keyword || '').trim();
   if (!q) return SIPA_BASE + 'home';
-  return mode === 'expr'
-    ? SIPA_BASE + 'high-search?expr=' + encodeURIComponent(q)
-    : SIPA_BASE + 'form-search?ALL=' + encodeURIComponent(q);
+  // 该平台自己跳转时用的就是这两种写法（见其前端 chunk21：query:{ALL:e} / query:{expr:"TI=(x) OR AB=(x) OR DES=(x)"}）
+  if (mode === 'expr') {
+    return SIPA_BASE + 'high-search?expr=' + encodeURIComponent('TI=(' + q + ') OR AB=(' + q + ') OR DES=(' + q + ')');
+  }
+  return SIPA_BASE + 'form-search?ALL=' + encodeURIComponent(q);
 }
 
 function localPatentLinks(number) {
@@ -986,7 +988,7 @@ function renderRetrieval(ret) {
       '<span class="ps-hint">点专利号或站点标签可跳转核验；「上海平台」是政府公益检索入口</span>' +
       (ret.query
         ? '<a class="btn sm ghost" style="margin-left:auto" target="_blank" rel="noopener" ' +
-          'href="' + esc(sipaUrl(ret.query, 'expr')) + '">在上海市专利平台检索「' + esc(String(ret.query).slice(0, 14)) + '」→</a>'
+          'href="' + esc(sipaUrl(ret.query)) + '">在上海市专利平台检索「' + esc(String(ret.query).slice(0, 14)) + '」→</a>'
         : '') +
     '</div>' +
     renderPatentCards(ret) + '</div>';
