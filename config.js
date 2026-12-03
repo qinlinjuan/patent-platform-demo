@@ -7,7 +7,7 @@ window.APP_CONFIG = {
   // AI 后端接口地址：默认连接本机代理服务（server/server.js，端口 8787）
   // 优先级：URL 参数 ?api=<地址> > localStorage 保存的设置 > 代码内置值
   // 接口约定：POST JSON { action, system, prompt, domain } → 返回 { text, model }
-  // 代理未启动时会自动回退到离线演示模式；也可在「⚙ 设置」改为公司接口地址。
+  // 代理未启动时会自动回退到离线规则引擎模式；也可在「⚙ 设置」改为公司接口地址。
   apiBase: window.CLOUDBASE_API_BASE || 'http://127.0.0.1:8787/api/patent-ai',
 
   domains: {

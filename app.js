@@ -39,8 +39,8 @@ function updateApiStatus() {
   let text, bg, fg;
   if (aiMode === 'online') { text = '真实 AI 已连接'; bg = 'var(--green-soft)'; fg = 'var(--green)'; }
   else if (aiMode === 'checking') { text = '检测中…'; bg = 'var(--surface-soft)'; fg = 'var(--ink-3)'; }
-  else if (CFG.apiBase) { text = '接口未连通 · 演示模式'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
-  else { text = '未配置 · 演示模式'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
+  else if (CFG.apiBase) { text = '接口未连通 · 规则引擎模式'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
+  else { text = '未配置 · 规则引擎模式'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
   badge.textContent = text;
   badge.style.background = bg;
   badge.style.color = fg;
@@ -48,7 +48,7 @@ function updateApiStatus() {
   if (hint) {
     hint.innerHTML = aiMode === 'online'
       ? '<b style="color:var(--green)">● 已连接本地代理</b>，四大工具将调用真实模型生成结果。'
-      : '<b style="color:var(--amber)">● 当前为离线演示模式</b>。要真实使用：在 <code>专利平台网站/server</code> 目录运行 <code>start.bat</code>，填好公司模型接口后刷新本页。';
+      : '<b style="color:var(--amber)">● 当前为离线规则引擎模式</b>。检索式与结构框架可直接复制使用，未编造数据。要启用大模型：运行 <code>start.bat</code> 并配置模型接口后刷新本页。';
   }
 }
 
@@ -207,54 +207,395 @@ function buildPrompt(kind, userContent) {
   return { sys, user: domainHead + userContent };
 }
 
-/* ---------- 离线演示模式 ---------- */
-// 未配置 AI 接口时，基于用户输入与领域配置生成结构化示例，保证按钮可见响应。
-function demoGenerate(kind, userContent) {
-  const { d, name, traits, innovation, market } = domainCtx();
-  const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
-  const head = `> **离线演示模式** · 生成时间 ${stamp} · 领域 ${name}（${d.id}）\n> 当前未配置 AI 后端接口，以下为基于您输入与领域配置生成的**结构化示例框架**，非真实检索/分析结果。正式使用请在「⚙ 设置」填写公司 AI 接口地址。\n\n---\n\n`;
+/* ---------- 离线规则引擎（无需大模型，输出真实可用结构） ---------- */
+// 原则：不编造专利号/申请人/金额/数值；从用户输入与领域配置中抽取真实信息；
+// 需真实检索或用户补充的字段一律显式标注，而非填入示例占位数据。
 
-  if (kind === 'brief') {
-    return head + `# ${d.label} 每周情报简报（示例）\n\n` +
-      `## 一、本周概览\n本报告周期：近 7 天；关注方向来自您的输入。以下为简报结构示例，实际内容需由 AI 检索后填充。\n\n` +
-      `## 二、重点专利动态\n| 专利号/申请号 | 申请人 | 技术主题 | 公开日 | 技术要点 | 关注理由 |\n|---|---|---|---|---|---|\n| 【待核实】 | 【待核实】 | 示例：核心方法/装置改进 | 【待核实】 | 示例技术要点 | 与关注方向相关 |\n\n` +
-      `## 三、市场与竞品动态\n| 主体 | 事件类型 | 时间 | 要点 | 影响 |\n|---|---|---|---|---|\n| 【待核实】 | 产品/融资/合作/注册/政策 | 【待核实】 | ${market ? esc(market) : '示例要点'} | 示例影响判断 |\n\n` +
-      `## 四、临床与监管动态\n${d.density === 'low' ? '（低密度领域必填）示例：临床里程碑、监管里程碑；如本周未检出则如实写明。' : '示例：如本周无重大监管动态则写明未检出。'}\n\n` +
-      `## 五、趋势观察\n1. 专利布局趋势：示例判断\n2. 市场与技术交叉趋势：示例判断\n\n` +
-      `## 六、创新点与布局建议\n1. 可布局方向：${esc(innovation)}\n2. 规避设计提示：示例\n\n` +
-      `---\n\n**用户输入摘要**：\n${esc(userContent.slice(0, 400))}\n\n**领域特性**：${esc(traits)}\n`;
-  }
-  if (kind === 'search') {
-    return head + `# ${d.label} 专利检索与分析（示例）\n\n` +
-      `## 一、检索式建议\n- 中文关键词：${esc(d.keywordsZh.slice(0, 160))}…\n- 英文关键词：${esc(d.keywordsEn)}\n- IPC/CPC：${esc(d.ipc)}\n- 组合逻辑：(主题词 AND 技术手段) NOT 无关方向\n\n` +
-      `## 二、检索策略与数据源\n${esc(d.datasources)}\n\n` +
-      `## 三、现有技术分析框架\n| 技术路线 | 密集区 | 空白区 | 备注 |\n|---|---|---|---|\n| 示例路线 | 示例 | 示例 | 需真实检索填充 |\n\n` +
-      `## 四、重点技术方向梳理\n| 方向 | 关键专利/技术 | 成熟度 | 说明 |\n|---|---|---|---|\n| 示例 | 【待核实】 | 示例 | 示例说明 |\n\n` +
-      `## 五、创新点线索\n1. 技术问题 → 技术手段 → 技术效果（示例）\n2. 技术问题 → 技术手段 → 技术效果（示例）\n\n` +
-      `## 六、风险与建议\n官方库不可达时结果可能不完整，需人工核实。\n\n` +
-      `---\n\n**用户输入摘要**：\n${esc(userContent.slice(0, 400))}\n`;
-  }
-  if (kind === 'draft') {
-    return head + `# 发明专利申请初稿（示例）\n\n` +
-      `## 权利要求书\n1. 一种【发明名称待定】的方法/装置，其特征在于，包括：S1 …；S2 …。【待补充：必要技术特征】\n2. 根据权利要求1所述的方法，其特征在于，【待补充：从属限定特征】。\n\n` +
-      `## 说明书\n### 技术领域\n本发明涉及${name}领域。\n\n### 背景技术\n【待补充】\n\n### 发明内容\n技术问题、技术方案、有益效果。【待补充】\n\n### 附图说明\n【待补充】\n\n### 具体实施方式\n【待补充】\n\n` +
-      `## 撰写说明\n- 权利要求特征需在说明书中有对应记载；数据须原样使用用户提供值。\n\n` +
-      `---\n\n**用户输入摘要**：\n${esc(userContent.slice(0, 500))}\n`;
-  }
-  if (kind === 'oa') {
-    return head + `# 审查意见分析与答复（示例）\n\n` +
-      `## 一、审查意见逐条分析表\n| 序号 | 意见类型 | 依据条款 | 所引对比文件 | 成立性判断 | 应对策略 |\n|---|---|---|---|---|---|\n| 1 | 创造性 | 专利法第22条第3款（需核对生效版本） | 【待核实】 | 示例判断 | 争辩/修改 |\n\n` +
-      `## 二、逐条详细论证\n按三步法：最接近现有技术 → 区别技术特征 → 实际解决的技术问题 → 技术启示。示例论证。\n\n` +
-      `## 三、整体答复策略\n争辩论点 + 修改建议组合。\n\n` +
-      `## 四、意见陈述书\n尊敬的审查员：……（示例）\n\n` +
-      `## 五、权利要求修改建议\n修改前/后对照 + 不超范围说明。\n\n` +
-      `## 六、授权前景评估\n示例评估。\n\n` +
-      `---\n\n**用户输入摘要**：\n${esc(userContent.slice(0, 500))}\n`;
-  }
-  return head + '（暂无该类型的演示模板）';
+function splitTerms(s, seps) {
+  return String(s == null ? '' : s).split(new RegExp('[' + seps + ']'))
+    .map(function (x) { return String(x).trim(); }).filter(Boolean);
 }
 
-/* ---------- AI 调用（后端代理 / 离线演示回退） ---------- */
+function fieldValue(src, name) {
+  const line = String(src || '').split('\n').map(function (x) { return x.trim(); })
+    .filter(function (x) { return new RegExp('^' + name + '[：:]').test(x); })[0];
+  return line ? line.replace(new RegExp('^' + name + '[：:]\\s*'), '').trim() : '';
+}
+
+function parseSections(src) {
+  const out = {};
+  const re = /【([^】]+)】\s*([\s\S]*?)(?=【[^】]+】|$)/g;
+  let m;
+  while ((m = re.exec(String(src || ''))) !== null) out[m[1].trim()] = m[2].trim();
+  return out;
+}
+
+function extractTopic(src) {
+  const sec = parseSections(src);
+  let t = sec['检索主题'] || sec['发明名称'] || fieldValue(src, '检索主题') || fieldValue(src, '发明名称');
+  if (!t) t = fieldValue(src, '关注方向');
+  if (!t) {
+    t = String(src || '').split('\n').map(function (x) { return x.trim(); })
+      .filter(function (x) {
+        return x.length > 3 && !/^(简报类型|时间范围|领域密度|答复需求|专利类型|输出范围|申请号|领域|用户输入摘要|技术方案与想法|实验数据|审查意见通知书|本申请权利要求|请从专利)/.test(x);
+      })[0] || '';
+  }
+  return String(t).slice(0, 120) || '（用户未提供明确主题）';
+}
+
+function detectOAItems(text) {
+  const rules = [
+    { type: '创造性', law: '专利法第22条第3款', re: /创造性|22\s*条\s*3\s*款|显而易见|obvious/i },
+    { type: '新颖性', law: '专利法第22条第2款', re: /新颖性|22\s*条\s*2\s*款/i },
+    { type: '权利要求不清楚', law: '专利法第26条第4款', re: /不清楚|表述不清|含义不确定/i },
+    { type: '公开不充分', law: '专利法第26条第3款', re: /公开不充分|26\s*条\s*3\s*款|无法实现/i },
+    { type: '得不到说明书支持', law: '专利法第26条第4款', re: /得不到技术(方案)?支持|不支持|26\s*条\s*4\s*款/i },
+    { type: '单一性', law: '专利法第31条', re: /单一性|31\s*条/i },
+    { type: '修改超范围', law: '专利法第33条', re: /超出原(说明书|权利要求)|修改超范围|33\s*条/i }
+  ];
+  const hits = rules.filter(function (r) { return r.re.test(text); });
+  if (!hits.length) hits.push({ type: '未识别（请人工核对通知书原文）', law: '待核对' });
+  return hits;
+}
+
+function ruleEngine(kind, userContent) {
+  const { d, name, traits, innovation, market } = domainCtx();
+  const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
+  const F = '```';
+  const head = `> **离线规则引擎输出** · ${stamp} · 领域：${name}（${d.id}）
+> 本结果由确定性规则从您的输入与领域配置生成：**检索式、分类号、结构框架均可直接复制使用**；凡需真实检索或您补充的字段（专利号、申请人、数值、日期）均已明确标注，**未编造任何数据**。未调用大模型。
+
+---
+
+`;
+  const src = String(userContent || '');
+  const sec = parseSections(src);
+  const topic = extractTopic(src);
+  const zhTerms = splitTerms(d.keywordsZh, '、,，;；');
+  const enTerms = splitTerms(d.keywordsEn, ',，;；');
+  const ipcList = splitTerms(d.ipc, '、,，;；');
+  const topZh = zhTerms.slice(0, 6);
+  const topEn = enTerms.slice(0, 6);
+  const topIpc = ipcList.slice(0, 6);
+  const zhClause = topZh.map(function (t) { return '"' + t + '"'; }).join(' OR ');
+  const enClause = topEn.map(function (t) { return '"' + t + '"'; }).join(' OR ');
+  const zhA3 = topZh.slice(0, 3).map(function (t) { return '"' + t + '"'; }).join(' OR ');
+  const enA3 = topEn.slice(0, 3).map(function (t) { return '"' + t + '"'; }).join(' OR ');
+  const ipcClause = topIpc.join(' OR ');
+  const densityNote = d.density === 'low'
+    ? '本领域为**低密度领域**：专利命中可能很少，应以临床/监管里程碑为趋势主线；即便专利清单为空，也须写明"未检出核心专利，不排除漏检"。'
+    : '本领域为**高密度领域**：建议限定时间范围与分类号，避免噪声。';
+  const sourceLines = String(d.datasources || '').split(/[、,，;；]/)
+    .map(function (x) { return x.trim(); }).filter(Boolean);
+  const dataLines = String(sec['实验数据'] || '').split('\n')
+    .map(function (x) { return x.trim(); })
+    .filter(function (x) { return x && /[\d]/.test(x) && /[%μµ℃°±/]|mg|mL|ng|LC|MS|mmol|umol/i.test(x); })
+    .slice(0, 20);
+
+  if (kind === 'search') {
+    return head + `# ${d.label} 专利检索式与分析框架
+
+## 一、可直接使用的检索式
+
+**中文检索式（CNIPA / 万方 / CNKI）**
+
+${F}
+S1 宽泛式：( ${zhClause} )
+S2 限定式：( ${zhA3} ) AND "${topic}"
+${F}
+
+**英文检索式（Google Patents / Espacenet / WIPO）**
+
+${F}
+S1 宽泛式：(${enClause})
+S2 限定式：(${enA3}) AND "${topic}"
+${F}
+
+**分类号检索式**
+
+${F}
+IPC/CPC：${ipcClause}
+组合检索式：(${ipcClause}) AND ${topic}
+${F}
+
+> 以上检索式由领域配置直接生成，可复制粘贴到检索框。检索主题"${topic}"来自您的输入；若与领域词表不匹配，请手动补充同义词后重新检索。
+
+## 二、检索策略与数据源
+
+${sourceLines.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') || '（领域配置未提供数据源）'}
+
+执行顺序：先用分类号缩小范围 → 叠加主题词 → 按申请人/公开日筛选 → 逐件阅读权利要求。
+
+## 三、现有技术分析框架
+
+| 技术路线 | 检索式编号 | 命中数量 | 密集区 | 空白区 | 判断依据 |
+|---|---|---|---|---|---|
+| ${topic} | S1 | 【待检索】 | 【待检索】 | 【待检索】 | 【待分析】 |
+| ${topZh[0] || '主题词1'} | S2 | 【待检索】 | 【待检索】 | 【待检索】 | 【待分析】 |
+
+## 四、创新点挖掘工作模板
+
+领域已知布局方向：${innovation}
+
+按三段式逐条填写（每条对应一个可申请的技术方案）：
+
+1. **技术问题**：当前技术的具体缺陷（需引用检索到的对比文件）
+2. **技术手段**：与对比文件不同的技术特征
+3. **技术效果**：可量化的数据支撑（用您自己的实验数据，不要编造）
+
+## 五、风险提示
+
+- ${densityNote}
+- 检索式已生成但**未实际执行**；命中数量、专利号须您到官方库核实后填写。
+- 本领域技术特点：${traits}
+
+---
+
+**您输入的内容摘要**：
+
+${src.slice(0, 500)}
+`;
+  }
+
+  if (kind === 'draft') {
+    const idea = String(sec['技术方案与想法'] || '').trim();
+    const data = String(sec['实验数据'] || '').trim();
+    const rawTitle = fieldValue(src, '发明名称').replace(/（待 AI 拟定）/g, '').trim();
+    const title = rawTitle && rawTitle !== '未提供' ? rawTitle : '一种用于' + topic + '的方法';
+    const claimTitle = /^一种/.test(title) ? title : '一种' + title;
+    const fullTitle = /方法|装置|系统|试剂盒|设备|组合物/.test(claimTitle) ? claimTitle : claimTitle + '的方法';
+    const feats = idea.split(/\n|；|;|\d+[.、)]/)
+      .map(function (x) { return x.replace(/^\s*[Ss]\d+\s*[.、)]?\s*/, '').trim(); })
+      .filter(function (x) { return x.length >= 4; }).slice(0, 12);
+    const featLines = feats.map(function (f, i) { return `   S${i + 1}. ${f}；`; }).join('\n')
+      || '   【待补充：从您的技术方案中拆分必要技术特征】';
+    const dataBlock = dataLines.length
+      ? dataLines.map(function (x, i) { return `${i + 1}. ${x}`; }).join('\n')
+      : '（您未提供含数值的实验数据，需补充）';
+    return head + `# ${title} — 发明专利申请初稿（规则引擎生成）
+
+## 权利要求书
+
+1. ${fullTitle}，其特征在于，包括：
+
+${featLines}
+
+   【核对】S1–S${feats.length || 1} 均摘自您提供的技术方案；请删除属于用途或效果的描述，仅保留必要技术特征。缺少的步骤请补充说明后加入。
+
+2. 根据权利要求1所述的方法，其特征在于，还包括：【待补充：未写入独权但从属的技术特征】。
+
+3. 根据权利要求1所述的方法，其特征在于，所述参数满足：【待补充：用您的实验数据限定数值范围，例如${dataLines[0] ? dataLines[0].slice(0, 60) : '具体数值区间'}】。
+
+> 权利要求特征必须在说明书中有对应记载；数值范围不得超出您提供的原始数据。
+
+## 说明书
+
+### 技术领域
+
+本发明涉及${name}领域，具体涉及${topic}。
+
+### 背景技术
+
+【待补充】请提供 2–3 篇最接近的现有技术（专利号/论文），并说明其技术缺陷。本领域已知布局方向：${innovation}。
+
+### 发明内容
+
+**技术问题**：【待补充】基于您的方案拟解决的具体问题（一句话）。
+
+**技术方案**：
+
+${feats.map(function (f, i) { return `${i + 1}. ${f}`; }).join('\n') || '【待补充】'}
+
+**有益效果**：请引用下列您提供的实验数据，不要编造：
+
+${dataBlock}
+
+### 附图说明
+
+【待补充】建议至少包含：整体流程图、关键参数优化图、效果对比图。
+
+### 具体实施方式
+
+以下为您提供的原始内容，已原样保留：
+
+**【技术方案与想法】**
+
+${idea || '（未提供）'}
+
+**【实验数据】**
+
+${data || '（未提供）'}
+
+## 数据完整性检查
+
+| 检查项 | 状态 | 说明 |
+|---|---|---|
+| 发明名称 | ${rawTitle ? '已提供' : '待补充'} | ${title} |
+| 技术方案 | ${feats.length ? '已提供' : '待补充'} | 抽取 ${feats.length} 条特征 |
+| 实验数据 | ${dataLines.length ? '已提供' : '待补充'} | 抽取 ${dataLines.length} 条含数值行 |
+| 附图 | 待补充 | 需绘制并编号 |
+| 申请人/发明人 | 待补充 | 需确认权属 |
+| 对比文件 | 待补充 | 由检索结果提供 |
+
+---
+
+**您输入的内容摘要**：
+
+${src.slice(0, 600)}
+`;
+  }
+
+  if (kind === 'oa') {
+    const oaText = String(sec['审查意见通知书'] || src).trim();
+    const claims = String(sec['本申请权利要求/技术方案'] || '').trim();
+    const items = detectOAItems(oaText);
+    const rows = items.map(function (it, i) {
+      return `| ${i + 1} | ${it.type} | ${it.law} | ${it.re ? '文本匹配' : '人工核对'} | 【待判断】 | 争辩/修改（待定） |`;
+    }).join('\n');
+    const detail = items.map(function (it, i) {
+      if (/创造性|新颖性/.test(it.type)) {
+        return `### 意见${i + 1}：${it.type}（${it.law}）
+
+三步法核查清单：
+
+1. **最接近现有技术**：【待填写：对比文件编号及公开内容】
+2. **区别技术特征**：【待填写：本申请权利要求 vs 对比文件的差异】
+3. **实际解决的技术问题**：【待填写：基于区别特征能达到的技术效果】
+4. **技术启示**：审查员观点【待摘录通知书原文】；我方反驳要点【待填写】
+
+反驳论据核对（勾选适用项）：
+
+- [ ] 对比文件未公开区别特征
+- [ ] 区别特征解决的问题不同
+- [ ] 不存在结合启示
+- [ ] 结合后不能实现本申请技术效果
+- [ ] 存在技术偏见或相反教导
+`;
+      }
+      return `### 意见${i + 1}：${it.type}（${it.law}）
+
+- 审查员观点：【待摘录通知书原文】
+- 涉及权利要求：【待填写，如权利要求1–3】
+- 成立性分析：【待填写，结合本申请权利要求与说明书原文】
+- 应对方式：【待定：修改或争辩】
+`;
+    }).join('\n');
+    return head + `# 审查意见分析与答复策略（规则引擎生成）
+
+## 一、意见类型识别
+
+| 序号 | 意见类型 | 依据条款 | 识别依据 | 成立性判断 | 应对策略 |
+|---|---|---|---|---|---|
+${rows}
+
+> 识别基于关键词规则，法律依据请对照通知书原文与现行法条核对；本工具不替代代理人判断。
+
+## 二、逐条分析框架
+
+${detail}
+
+## 三、意见陈述书框架
+
+尊敬的审查员：
+
+针对上述 ${items.length} 项审查意见，申请人陈述如下：
+
+1. 关于【意见类型】：申请人认为【待填写核心论点】。理由如下：【待填写】。
+2. 修改说明：【待填写修改内容及不超范围依据】。
+3. 综上，修改后的权利要求具备【新颖性/创造性】，恳请审查员予以认可。
+
+申请人：【待填写】　日期：【待填写】
+
+## 四、权利要求修改建议
+
+| 序号 | 修改前 | 修改后 | 依据（原始记载位置） | 是否超范围 |
+|---|---|---|---|---|
+| 1 | 【待填写】 | 【待填写】 | 【待填写：说明书第X段】 | 【待核对】 |
+
+## 五、您提供的原始材料
+
+**【审查意见通知书】**
+
+${oaText.slice(0, 1200)}
+
+**【本申请权利要求/技术方案】**
+
+${claims.slice(0, 800) || '（未提供）'}
+`;
+  }
+
+  if (kind === 'brief') {
+    const focusRaw = fieldValue(src, '关注方向').replace(/（未指定[^）]*）/, '').trim();
+    const focus = focusRaw || '（未指定，按领域默认策略）';
+    const rangeRaw = fieldValue(src, '时间范围') || '近 7 天';
+    const kindRaw = fieldValue(src, '简报类型') || '完整简报';
+    return head + `# ${d.label} 每周情报简报 — 工作底稿
+
+> 本底稿含**可执行检索清单**与填写要求，不含任何编造的专利号、公司名或金额。
+> 平台"历史归档简报"中已有真实检索生成的简报（如 2026-12-02），可对照参考。
+
+## 一、本周概览
+
+- 报告周期：${rangeRaw}
+- 简报类型：${kindRaw}
+- 关注方向：${focus}
+- 领域特点：${traits}
+- ${densityNote}
+- 市场关注：${market || '（领域配置未提供）'}
+
+## 二、本周检索任务清单（按此执行）
+
+| 序号 | 数据源/动作 | 检索式或检索词 | 命中 | 需核实字段 |
+|---|---|---|---|---|
+| 1 | CNIPA 中文检索 | ${zhClause} | 【待检索】 | 专利号、申请人、公开日 |
+| 2 | Google Patents 英文检索 | ${enClause} | 【待检索】 | 专利号、申请人、公开日 |
+| 3 | IPC/CPC 分类号 | ${ipcClause} | 【待检索】 | 分类号准确性 |
+| 4 | 企业公告/官网 | ${focus} | 【待检索】 | 事件时间、信息来源 |
+| 5 | 临床注册/监管动态 | ${d.density === 'low' ? '必查（低密度领域主线）' : '按需'} | 【待检索】 | 登记号、批准日期 |
+
+建议数据源：${sourceLines.join('、') || '（领域配置未提供）'}
+
+## 三、重点专利动态
+
+| 专利号/申请号 | 申请人 | 技术主题 | 公开日 | 技术要点 | 关注理由 |
+|---|---|---|---|---|---|
+| 【待检索】 | 【待检索】 | ${focus} | 【待检索】 | 【待检索】 | 【待分析】 |
+
+## 四、市场与竞品动态
+
+| 主体 | 事件类型 | 时间 | 信息来源 | 要点 | 影响 |
+|---|---|---|---|---|---|
+| 【待检索】 | 产品/融资/合作/注册/政策 | 【待检索】 | 【待检索】 | 【待检索】 | 【待分析】 |
+
+## 五、临床与监管动态
+
+${d.density === 'low'
+    ? '（低密度领域必填）需检索：临床里程碑（首例/长期随访）、监管批准、指南更新。如本周未检出，写明"未检出，不排除漏检"。'
+    : '（按需）如本周无重大监管动态，写明"未检出"。'}
+
+## 六、趋势观察
+
+1. 专利布局趋势：【待检索后填写】
+2. 市场与技术交叉趋势：【待检索后填写】
+
+## 七、创新点与布局建议
+
+1. 可布局方向：${innovation}
+2. 规避设计提示：【待分析】
+
+---
+
+**规则说明**：所有【待检索】/【待分析】字段必须由真实检索或人工判断填入；请勿将其当作已核实信息。
+
+**您输入的内容摘要**：
+
+${src.slice(0, 500)}
+`;
+  }
+
+  return head + '（暂无该类型的规则模板）';
+}
+/* ---------- AI 调用（后端代理 / 离线规则引擎回退） ---------- */
 async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
   const btn = document.getElementById(btnId);
   const result = document.getElementById(resultId);
@@ -270,11 +611,11 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
   const { sys, user } = buildPrompt(kind, userContent);
   try {
     if (!aiOnline || !CFG.apiBase) {
-      const text = demoGenerate(kind, userContent);
+      const text = ruleEngine(kind, userContent);
       cache[resultId] = text;
       result.innerHTML = mdRender(text);
-      meta.textContent = '离线演示模式 · 领域：' + CFG.domains[currentDomain].label + '（本地代理未连接）';
-      toast('本地代理未连接，已生成离线演示结果');
+      meta.textContent = '离线规则引擎 · 领域：' + CFG.domains[currentDomain].label + '（未调用大模型）';
+      toast('未连接模型，已用规则引擎生成可直接使用的检索式与结构');
       return;
     }
     const res = await fetch(CFG.apiBase, {
@@ -291,7 +632,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
     result.innerHTML = mdRender(text);
     meta.textContent = '真实生成 · 领域：' + CFG.domains[currentDomain].label + (data.model ? ' · 模型：' + data.model : '');
   } catch (e) {
-    result.innerHTML = '<div class="notice"><span class="ni">!</span><div><b>真实调用失败</b><br>' + esc(e.message) + '<br><span style="color:var(--ink-3)">请检查 server/config.json 的接口地址与密钥；或到「⚙ 设置」确认接口地址。代理未启动时会使用离线演示模式。</span></div></div>';
+    result.innerHTML = '<div class="notice"><span class="ni">!</span><div><b>真实调用失败</b><br>' + esc(e.message) + '<br><span style="color:var(--ink-3)">请检查 server/config.json 的接口地址与密钥；或到「⚙ 设置」确认接口地址。代理未启动时会使用离线规则引擎。</span></div></div>';
     meta.textContent = '';
   } finally {
     btn.disabled = false;
