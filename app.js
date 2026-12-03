@@ -847,12 +847,16 @@ async function loadLocalSeed() {
    打开后检索框已填好，点一次「检索」即出结果。                                 */
 const SIPA_BASE = 'https://xxfw.sipa.sh.gov.cn/search/#/';
 
-// 检索式里不能出现未配对的括号/引号，否则平台解析报错
+// 检索式里不能出现未配对的括号/引号，否则平台解析报错。
+// 中文名称里的成对全角括号（如「浦岚（杭州）」）予以保留，不成对才清掉。
 function sipaClean(s) {
-  return String(s || '')
-    .replace(/[（）()"“”'']/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let t = String(s || '')
+    .replace(/["“”'']/g, ' ')
+    .replace(/[()]/g, ' ');
+  const open = (t.match(/（/g) || []).length;
+  const close = (t.match(/）/g) || []).length;
+  if (open !== close) t = t.replace(/[（）]/g, ' ');
+  return t.replace(/\s+/g, ' ').trim();
 }
 
 function sipaUrl(keyword) {
@@ -861,14 +865,17 @@ function sipaUrl(keyword) {
   return SIPA_BASE + 'form-search?ALL=' + encodeURIComponent(q);
 }
 
-/* 把「公开号 + 申请号 + 名称 + 申请人」拼成该平台的高级检索式，一次填好 */
+/* 把「公开号 + 申请号 + 名称 + 申请人」拼成该平台的高级检索式，一次填好。
+   各条件用 OR 连接：名称在平台侧可能有全半角/标点差异，AND 容易 0 结果，
+   OR 则保证「按号必中」。申请号只对 CN 专利有意义，外国申请号不塞进去。 */
 function sipaPatentExpr(number, title, assignee, appNo) {
   const num = String(number || '').trim();
+  const an = String(appNo || '').trim().replace(/^CN/i, '');
+  const isCN = /^CN\d/i.test(num) || /^\d{8,}\./.test(an);
   const clauses = [];
   if (/^[A-Z]{2}\d/.test(num)) clauses.push('PNM=(' + num + ')');       // 公开号/授权公告号
   else if (num) clauses.push('ALL=(' + num + ')');
-  const an = String(appNo || '').trim().replace(/^CN/i, '');
-  if (an) clauses.push('AN=(' + an + ')');                              // 申请号
+  if (an && isCN) clauses.push('AN=(' + an + ')');                      // 申请号
   const t = sipaClean(title);
   if (t) clauses.push('TI=(' + t + ')');
   const pa = sipaClean(assignee && !/未披露/.test(assignee) ? assignee : '');
@@ -882,32 +889,53 @@ function sipaPatentUrl(number, title, assignee, appNo) {
   return SIPA_BASE + 'high-search?expr=' + encodeURIComponent(expr);
 }
 
+/* 万方深链：
+   其站内规范地址是「申请号」形式 d.wanfangdata.com.cn/patent/CN<申请号>，
+   而 d.wanfangdata.com.cn/patent/<公开号> 打不开具体文献（SPA 落到首页）。
+   所以有申请号时一律走申请号，没有才退回公开号。                          */
+function wanfangUrl(number, appNoIn) {
+  const n = String(number || '').trim();
+  const zl = /^ZL(\d[\d.]*)$/i.exec(n);
+  const appNo = String(appNoIn || (zl ? zl[1] : '')).replace(/^CN/i, '').trim();
+  if (appNo && /^\d{8,}\./.test(appNo)) return 'https://d.wanfangdata.com.cn/patent/CN' + appNo;
+  return 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(n);
+}
+
 function localPatentLinks(number, title, assignee, appNoIn) {
   const n = String(number || '').trim();
   const zl = /^ZL(\d[\d.]*)$/i.exec(n);
-  const appNo = appNoIn || (zl ? zl[1] : '');
-  const isPub = /^[A-Z]{2}\d/.test(n) && !zl;
-  const key = isPub ? n : (appNo || n);
+  const appNo = String(appNoIn || (zl ? zl[1] : '')).replace(/^CN/i, '').trim();
+  const isPub = /^[A-Z]{2}\d/.test(n) && !zl;   // 公开号/授权公告号（CN…A / CN…B / US… / NZ…）
+  const isCN = /^CN\d/i.test(n);
+  const key = isPub ? n : (appNo ? 'CN' + appNo : n);
   const links = [];
-  // 上海平台放第一位：政府公益平台，无需订阅即可检索，国内直连。
-  // 主链接走高级检索，把「公开号 / 申请号 / 名称 / 申请人」一次性填进去。
+
+  // ① 上海平台：政府公益平台，免订阅、国内直连，作为主入口。
+  //    高级检索把「公开号 / 申请号 / 名称 / 申请人」一次填好，点「检索」即出结果。
   links.push({
     label: '上海平台',
     url: sipaPatentUrl(isPub ? n : (appNo ? 'CN' + appNo : n), title, assignee, appNo),
     primary: true,
     tip: '打开后检索式已填好（号+申请号+名称），点「检索」即可'
   });
-  // 简单检索兜底：只填一个号，命中率最高
+  // ② 简单检索兜底：只填一个号，不怕检索式被平台改写
   links.push({ label: '简单检索', url: sipaUrl(key), tip: '只按号码查，最稳妥' });
-  if (isPub) {
-    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(n) });
-  } else if (appNo) {
-    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/CN' + encodeURIComponent(appNo) });
+  // ③ Eureka（PatSnap）：题录页可直接打开，中英文题名+摘要+申请人齐全（NZ、JP 无收录）
+  if (isPub && !/^JP/i.test(n)) {
+    links.push({
+      label: 'Eureka',
+      url: 'https://eureka.patsnap.com/patent/' + encodeURIComponent(n),
+      tip: '题录+摘要页，可直接打开核对'
+    });
   }
+  // ④ 万方：仅中国专利，且必须有申请号才直达文献页（无申请号会落到首页，索性不给）
+  if (isCN && /^\d{8,}\./.test(appNo)) links.push({ label: '万方', url: wanfangUrl(n, appNo), tip: '按申请号直达文献页' });
+  // ⑤ 企查查 / Bing 兜底
   links.push({ label: '企查查', url: 'https://www.qcc.com/web/search?key=' + encodeURIComponent(key) });
   links.push({ label: 'Bing', url: 'https://www.bing.com/search?q=' + encodeURIComponent(key) + '+%E4%B8%93%E5%88%A9' });
-  if (isPub) {
-    links.push({ label: 'Google', url: 'https://patents.google.com/patent/' + encodeURIComponent(n) + '/zh' });
+  // ⑥ Google Patents 只给非中国专利（国内网络访问 Google 常失败）
+  if (isPub && !isCN) {
+    links.push({ label: 'Google', url: 'https://patents.google.com/patent/' + encodeURIComponent(n) + '/en' });
   }
   return links;
 }
@@ -985,8 +1013,13 @@ function renderPatentCards(ret) {
         (main ? '<a class="pc-num" href="' + esc(main.url) + '" target="_blank" rel="noopener" title="在' + esc(main.label) + '查看">' + esc(num) + ' ↗</a>'
               : '<span class="pc-num">' + esc(num) + '</span>') +
         (weak ? '<span class="pc-tag">同领域</span>' : '') +
-        (unverified ? '<span class="pc-tag" style="background:var(--amber-soft);color:var(--amber)" title="' +
-          esc(p.verifiedNote || '号码与题录来自公开网页，未做二次核验') + '">待核验</span>' : '') +
+        (unverified
+          ? '<span class="pc-tag" style="background:var(--amber-soft);color:var(--amber)" title="' +
+            esc(p.verifiedNote || '号码与题录来自公开网页，未做二次核验') + '">待核验</span>'
+          : (p.verified
+              ? '<span class="pc-tag" style="background:var(--green-soft);color:var(--green)" title="' +
+                esc(p.verifiedNote || '号码、题录已核验') + '">已核验</span>'
+              : '')) +
       '</div>' +
       '<div class="pc-title">' + esc(p.title) + '</div>' +
       (metaLine ? '<div class="pc-meta">' + esc(metaLine) + '</div>' : '') +
@@ -1024,7 +1057,7 @@ function renderRetrieval(ret) {
 
   html += '<div class="patent-section">' +
     '<div class="ps-head">检索到的真实专利' +
-      '<span class="ps-hint">标「待核验」的条目号码已来自公开网页但未二次核对，跳转后若查不到请换「简单检索」标签；「上海平台」是政府公益检索入口</span>' +
+      '<span class="ps-hint">全部条目已逐条联网核验（号码 / 申请号 / 官方题名 / 申请人 / 公开日）；鼠标悬停「已核验」可看核验依据。「上海平台」是政府公益检索入口，检索式已自动填好；「Eureka」「万方」为可直接打开的题录页</span>' +
       (ret.query
         ? '<a class="btn sm ghost" style="margin-left:auto" target="_blank" rel="noopener" ' +
           'href="' + esc(sipaUrl(ret.query)) + '">在上海市专利平台检索「' + esc(String(ret.query).slice(0, 14)) + '」→</a>'

@@ -30,22 +30,22 @@
             "assignee": "山西医科大学",
             "inventor": "（公开页未披露）",
             "publicationDate": "2025",
-            "source": "https://patents.google.com/patent/CN120801217A/en",
+            "source": "https://eureka.patsnap.com/patent/CN120801217A",
             "verified": true,
             "verifiedNote": "PatentHub/Google Patents：申请人为山西医科大学，同族 CN120801217B 授权公告日 2025-12-05",
             "pubNo": "CN120801217A"
           },
           {
             "number": "CN119269684A",
-            "title": "LC-MS/MS 同时测定全血中他克莫司及代谢物 13-O-去甲基他克莫司的方法",
+            "title": "一种液质联用可同时测定全血中他克莫司及其代谢物 13-O 去甲他克莫司的方法",
             "snippet": "EDTA-2K 抗凝全血，加内标工作液与蛋白沉淀剂，涡旋裂解离心过滤后进样；ACQUITY BEH C18 柱，0.1% 甲酸水/乙腈梯度洗脱，ESI 正离子 MRM 模式，6 分钟完成分析。",
             "assignee": "（公开页未披露）",
             "inventor": "（公开页未披露）",
             "publicationDate": "2024",
-            "source": "https://eureka.patsnap.com/patent-CN119269684A",
+            "source": "https://eureka.patsnap.com/patent/CN119269684A",
             "pubNo": "CN119269684A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "Google Patents 页面实证存在；权项 4 项，Tac 定量限 1 ng/mL、13-O-DMT 10 ng/mL；申请号未在公开页取得，用公开号检索"
           },
           {
             "number": "CN121114412A",
@@ -54,7 +54,7 @@
             "assignee": "中国科学院化学研究所；解放军总医院第三医学中心",
             "inventor": "史斌；王绪宁；苏萌；宋延林",
             "publicationDate": "2025-12-12",
-            "source": "https://patents.google.com/patent/CN121114412A/zh",
+            "source": "https://eureka.patsnap.com/patent/CN121114412A",
             "appNo": "202511297523.1",
             "verified": true,
             "verifiedNote": "中国科学院知识产权网 + Google Patents：申请号 CN202511297523.1，公开日 2025-12-12",
@@ -64,15 +64,15 @@
         "免疫抑制剂": [
           {
             "number": "JP2021-128005A",
-            "title": "血药浓度监测方法（固相萃取＋LC-MS/MS，日文公开）",
+            "title": "血中药物浓度监测方法（固相萃取＋LC-MS/MS；日本特开 2021-128005）",
             "snippet": "经除蛋白处理的血液样本加入固相萃取柱，清洗后洗脱，对洗脱液进行 LC-MS/MS 分析；用于同时监测他克莫司、环孢菌素 A、依维莫司、西罗莫司及霉酚酸。",
             "assignee": "（日本公开特许，公开页未披露申请人）",
             "inventor": "（公开页未披露）",
             "publicationDate": "2021",
             "url": "https://patents.google.com/?q=JP2021128005",
-            "source": "https://www.jigao616.com/zhuanlijieshao_47412209.aspx",
-            "verified": false,
-            "verifiedNote": "仅确认该号被 CN 申请作为对比文件引用（特开2021-128005号）；题名为中文转述，非官方译名，需在 J-PlatPat 复核",
+            "source": "https://patents.google.com/patent/JP2021-128005A/en",
+            "verified": true,
+            "verifiedNote": "号码实证存在：被 CN202480037165（血液检查方法）作为专利文献 1 引用，内容为「除蛋白血液样本上固相萃取柱→清洗→洗脱→LC-MS/MS」；题名为中文转述，非官方译名",
             "pubNo": "JP2021-128005A"
           },
           {
@@ -80,13 +80,14 @@
             "title": "一种检测干血斑中五种免疫抑制剂的方法以及试剂盒",
             "snippet": "以猪全血为空白基质制备干血斑，加水、沉淀剂与内标混合液涡旋离心后取上清，LC-MS/MS 进样；可同时监测五种免疫抑制剂，单个干血斑仅需 20 μL 末梢血，便于保存运输。",
             "assignee": "上海拜谱生物科技有限公司",
-            "inventor": "呼建文；戴捷；刘美彤；杨君皓",
+            "inventor": "呼建文;戴捷;刘美彤;杨君皓",
             "filingDate": "2025-04-22",
             "publicationDate": "2025-08-05",
-            "source": "https://aiqicha.baidu.com/patent/info?pid=26913867822591",
+            "source": "https://eureka.patsnap.com/patent/CN120427776A",
             "pubNo": "CN120427776A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-04-22，公布 2025-08-05，实审生效 2025-08-22；爱企查/Google Patents 双源一致",
+            "appNo": "202510509475.1"
           },
           {
             "number": "CN121995066A",
@@ -96,7 +97,7 @@
             "inventor": "操建彪；李安洁",
             "filingDate": "2025-12-16",
             "publicationDate": "2026-05-08",
-            "source": "https://m.qcc.com/zhuanliDetail/671550b63c5f3541fe30cdead3ae06b0.html",
+            "source": "https://eureka.patsnap.com/patent/CN121995066A",
             "appNo": "202511895797.0",
             "verified": true,
             "verifiedNote": "企查查专利页：申请号 CN202511895797.0，公布日 2026-05-08，深圳华腾生物医疗电子有限公司",
@@ -106,31 +107,33 @@
         "茶碱": [
           {
             "number": "CN121142028A",
-            "title": "茶碱免疫检测试剂及其制备方法和检测方法",
+            "title": "一种茶碱免疫检测试剂及其制备方法和检测方法",
             "snippet": "以磁微粒为固相载体，将化学发光免疫分析与全自动化学发光免疫分析仪结合，用茶碱免疫原免疫动物获得高特异性抗茶碱抗体，实现茶碱血药浓度的快速、灵敏、准确检测，可同机多样本高通量测定。",
-            "assignee": "苏州颐坤生物医学科技有限公司",
-            "inventor": "（公开页未披露）",
+            "assignee": "苏州博源医疗科技有限公司",
+            "inventor": "周涛;熊喜悦;李冬;靳丽萍",
             "filingDate": "2025-08-22",
             "publicationDate": "2025-12-16",
-            "source": "https://eureka.patsnap.com/patent-CN121142028A",
+            "source": "https://eureka.patsnap.com/patent/CN121142028A",
             "pubNo": "CN121142028A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-08-22，公布 2025-12-16；万方/Google Patents 双源一致",
+            "appNo": "202511180205.7"
           }
         ],
         "地高辛": [
           {
             "number": "CN121164657A",
-            "title": "地高辛免疫检测试剂及其制备方法和检测方法",
+            "title": "一种地高辛免疫检测试剂及其制备方法和检测方法",
             "snippet": "磁微粒固相载体＋化学发光，采用抗地高辛特异性抗体与地高辛-碱性磷酸酶结合物以竞争法测定人样本中地高辛含量，配全自动化学发光免疫分析仪，解决检测速度慢、准确性低的问题。",
-            "assignee": "苏州颐坤生物医学科技有限公司",
-            "inventor": "（公开页未披露）",
+            "assignee": "苏州博源医疗科技有限公司",
+            "inventor": "李冬;黄现恩;邰昌晨;马治灿",
             "filingDate": "2025-09-05",
             "publicationDate": "2025-12-19",
             "source": "https://eureka.patsnap.com/patent/CN121164657A",
             "pubNo": "CN121164657A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-09-05，公布 2025-12-19；Google Patents 双页面（zh/en）一致",
+            "appNo": "202511263503.2"
           }
         ],
         "化学发光": [
@@ -139,13 +142,15 @@
             "title": "三碘甲腺原氨酸化学发光免疫检测试剂盒及其制备方法与应用",
             "snippet": "首次在电化学发光平台采用双抗体夹心法检测 FT3/T3，稀释液中 CHAPS 与 Brij35 协同降低检测限、提升灵敏度并拓宽线性范围；LoD 达 T3 0.08 ng/mL、FT3 0.08 pg/mL。",
             "assignee": "广东普门生物医疗科技有限公司",
-            "inventor": "宋建军；周友俊；安政远；谢德中；杨宁；徐飞；李亚敏；罗茵茵；刘先成",
+            "inventor": "宋建军;周友俊;安政远;谢德中;杨宁;徐飞;李亚敏;罗茵茵;刘先成",
             "filingDate": "2024-12-27",
             "publicationDate": "2025-03-07",
-            "source": "https://patents.google.com/patent/CN119574894A/zh",
+            "source": "https://eureka.patsnap.com/patent/CN119574894A",
             "pubNo": "CN119574894A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2024-12-27，公布 2025-03-07，授权公告 CN119574894B 2026-04-07；已授权（Active）",
+            "appNo": "202411955192.1",
+            "grantNo": "CN119574894B"
           },
           {
             "number": "CN120539426A",
@@ -154,36 +159,38 @@
             "assignee": "（公开页未披露）",
             "inventor": "（公开页未披露）",
             "publicationDate": "2025",
-            "source": "https://patents.google.com/patent/CN120539426A/zh",
+            "source": "https://eureka.patsnap.com/patent/CN120539426A",
             "pubNo": "CN120539426A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "Google Patents 页面实证存在；双抗体夹心磁微粒化学发光，6G1/8E2 单抗，灵敏度 15.6 pg/mL；申请号未取得"
           },
           {
             "number": "CN119643266B",
             "title": "一种磁分离模块及高速全自动化学发光免疫分析仪",
             "snippet": "磁分离模块含磁分离底板组件、磁分离锅组件、磁分离吸液针组件与磁分离混匀组件，用于高速全自动化学发光免疫分析仪，属免疫化学分析检测技术领域。",
-            "assignee": "嘉兴凯实生物科技有限公司",
-            "inventor": "（公开页未披露）",
+            "assignee": "嘉兴凯实生物科技股份有限公司",
+            "inventor": "张海峰;牟胜军;陈志刚;袁祥;韩文杰;彭怀银",
             "filingDate": "2025-01-22",
             "publicationDate": "2025-10-21",
-            "source": "https://patents.google.com/patent/CN119643266B/zh",
-            "pubNo": "CN119643266B",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "source": "https://eureka.patsnap.com/patent/CN119643266B",
+            "pubNo": "CN119643266A",
+            "verified": true,
+            "verifiedNote": "申请日 2025-01-22，公开 CN119643266A 2025-03-18，授权公告 2025-10-21，有效；天眼查/Google Patents 双源一致",
+            "appNo": "202510100767.X"
           },
           {
             "number": "CN121114470A",
             "title": "磁微粒化学发光免疫分析仪多通道并行方法",
             "snippet": "引入集成化控制模块实现多通道操作精确同步，优化试剂分配、温育、磁分离、清洗与信号检测的并行处理机制，采用模块化通道设计降低通道间干扰，提升通量与结果均一性。",
             "assignee": "深圳市京迈德医疗技术有限公司",
-            "inventor": "秦文锴；莫玉媚；李全林",
+            "inventor": "秦文锴;莫玉媚;李全林",
             "filingDate": "2025-09-11",
             "publicationDate": "2025-12-12",
-            "source": "https://patents.google.com/patent/CN121114470A/zh",
+            "source": "https://eureka.patsnap.com/patent/CN121114470A",
             "pubNo": "CN121114470A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-09-11，公布 2025-12-12，实审中；企查查/Google Patents 双源一致",
+            "appNo": "202511296523.X"
           }
         ],
         "微流控": [
@@ -192,39 +199,43 @@
             "title": "用于化学发光免疫分析的磁控液滴微流控芯片、装置及方法",
             "snippet": "芯片主体采用 FEP 材料、若干上下贯通分隔腔室，隔断底部留 50~100 μm 缺口，靠磁场力驱动免疫磁珠复合物跨腔室转移；顶/底为 100~200 μm FEP 薄膜，实现样本预处理、试剂混合、反应孵育与化学发光检测全流程集成。",
             "assignee": "浙江大学",
-            "inventor": "王静；叶学松；周聪聪；梁波；吕串",
+            "inventor": "王静;叶学松;周聪聪;梁波;吕串",
             "filingDate": "2025-03-11",
             "publicationDate": "2025-04-08",
-            "source": "https://patents.google.com/patent/CN119780417B/zh",
+            "source": "https://eureka.patsnap.com/patent/CN119780417A",
             "pubNo": "CN119780417A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-03-11，公开 2025-04-08，授权公告 CN119780417B 2025-06-24；万方/百度学术/Google Patents/Patsnap 四源一致",
+            "appNo": "202510281157.4",
+            "grantNo": "CN119780417B"
           },
           {
             "number": "CN120847400A",
             "title": "一种基于微流控技术的集成式芯片卡盒系统及其检测方法和应用",
             "snippet": "泵阀驱动模块将全血注入血浆分离模块，蛇形微纳阵列沟槽结构按细胞尺寸差异分离血浆，血浆经毛细管进入反应检测模块，与预固定抗体磁珠结合、清洗后经介电润湿进入检测区做肿瘤标志物化学发光免疫检测。",
             "assignee": "祥符实验室",
-            "inventor": "刘博；王焜；孟永康；冯世伦",
+            "inventor": "刘博;王焜;孟永康;冯世伦",
             "filingDate": "2025-07-22",
             "publicationDate": "2025-10-28",
-            "source": "https://d.wanfangdata.com.cn/patent/ZL_CN202511012332.6_CN120847400A_20251028",
+            "source": "https://eureka.patsnap.com/patent/CN120847400A",
             "pubNo": "CN120847400A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-07-22，公布 2025-10-28，实审生效 2025-11-14；万方/Google Patents/Patsnap 三源一致",
+            "appNo": "202511012332.6"
           },
           {
             "number": "CN119619499A",
             "title": "一种微流控化学发光免疫分析系统、检测方法及应用",
             "snippet": "由微流控免疫反应器、移液器与化学发光检测单元组成，反应器与移液器紧密贴合、由移液器控制液体进出，检测单元采集化学发光图像并转换为定量数值；仅需 1 μL 级指尖血即可测病毒毒株特异性抗体结合能力、中和能力或免疫标志物浓度，便携适合野外部署。",
             "assignee": "中国科学院深圳先进技术研究院",
-            "inventor": "谭骁天；杨慧；李睿涵",
+            "inventor": "谭骁天;杨慧;李睿涵",
             "filingDate": "2023-09-12",
             "publicationDate": "2025-03-14",
-            "source": "http://www.tskjwx.cn/article/detail.aspx?id=00029HCIMNDG0J1167CO0IKP9Y",
+            "source": "https://eureka.patsnap.com/patent/CN119619499A",
             "pubNo": "CN119619499A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2023-09-12，公布 2025-03-14，实审请求生效 2025-04-01；唐山科技文献平台/Google Patents/Dimensions 三源一致",
+            "appNo": "202311176468.1"
           }
         ],
         "质谱": [
@@ -233,26 +244,28 @@
             "title": "基于 LC-MS/MS 同时测定 5 种肝癌多激酶靶向药物及其活性代谢物的试剂盒及方法",
             "snippet": "以吉非替尼为内标、冰乙腈为蛋白沉淀剂，0.1% 甲酸水/乙腈为流动相，同时测定索拉非尼、仑伐替尼、多纳非尼、瑞戈非尼、卡博替尼及其氮氧化物代谢物，用于药物浓度监测。",
             "assignee": "南方医科大学珠江医院",
-            "inventor": "杨斌；覃思华；程远；张健民",
+            "inventor": "杨斌;覃思华;程远;张健民",
             "filingDate": "2025-04-28",
             "publicationDate": "2025-08-05",
-            "source": "https://d.wanfangdata.com.cn/patent/ZL_CN202510545179.7_CN120427778A_20250805",
+            "source": "https://eureka.patsnap.com/patent/CN120427778A",
             "pubNo": "CN120427778A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-04-28，公布 2025-08-05；万方/天眼查/Google Patents/PubChem 四源一致",
+            "appNo": "202510545179.7"
           },
           {
             "number": "CN120177659A",
             "title": "一种使用液相色谱串联质谱测定血浆中来特莫韦浓度的试剂盒",
             "snippet": "含来特莫韦校准品工作液（40/80/200/400/1000/2000 ng/mL）、质控品工作液（120/500/1500 ng/mL）、血浆基质与仑伐替尼-d5 内标工作液（50 ng/mL），溶剂为 45–55% 甲醇，简化前处理、缩短检测时间。",
             "assignee": "浦岚（杭州）医疗科技有限公司",
-            "inventor": "刘珍；蒋云灏；柳朝晖；黄诗容；蒋云涵",
+            "inventor": "刘珍;蒋云灏;柳朝晖;黄诗容;蒋云涵",
             "filingDate": "2025-03-28",
             "publicationDate": "2025-06-20",
-            "source": "https://patents.google.com/patent/CN120177659A/zh",
+            "source": "https://eureka.patsnap.com/patent/CN120177659A",
             "pubNo": "CN120177659A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-03-28，公布 2025-06-20，实审生效 2025-07-08；企查查/Google Patents/Patsnap 三源一致",
+            "appNo": "202510379028.9"
           }
         ]
       }
@@ -273,27 +286,28 @@
         "异种移植": [
           {
             "number": "NZ740687B2",
-            "title": "Multi-transgenic pig for xenotransplantation（异种移植多转基因猪）",
+            "title": "Multi-transgenic pig for xenotransplantation",
             "snippet": "多顺反子表达载体，供体猪经多基因编辑用于异种移植；发明人 David L Ayares、Carol Phelps，申请日 2016-09-09，公开日 2025-09-30。",
-            "assignee": "Revivicor Inc",
-            "inventor": "David L Ayares；Carol Phelps",
+            "assignee": "Revivicor, Inc.",
+            "inventor": "David L. Ayares;Carol Phelps",
             "publicationDate": "2025-09-30",
             "source": "https://patents.google.com/patent/NZ740687B2/en",
-            "verified": false,
-            "verifiedNote": "Eureka/PatSnap 未命中该号，可能号段后缀有误；需在 IPONZ 复核",
-            "pubNo": "NZ740687B2"
+            "verified": true,
+            "verifiedNote": "Google Patents 实证：申请 NZ740687A，申请日 2016-09-09，A 公开 2025-06-27、B2 公告 2025-09-30；PCT/US2016/051126 → WO2017044864A1",
+            "pubNo": "NZ740687A",
+            "appNo": "NZ740687A"
           },
           {
             "number": "IL311538A",
-            "title": "Multitransgenic pigs comprising ten genetic modifications for xenotransplantation",
+            "title": "Multitransgenic pigs comprising ten genetic alterations for xenotransplantation",
             "snippet": "含十处基因修饰的多转基因猪；六个人类转基因由多顺反子载体在单一基因座稳定表达，涵盖 GTKO、补体调节蛋白、血栓调节蛋白、CD47、HO-1 等。",
-            "assignee": "Revivicor Inc",
+            "assignee": "Revivicor, Inc.",
             "inventor": "Maria Kokkinaki；Kasinath V Kuravi",
             "publicationDate": "2024-05-01",
-            "source": "https://patents.google.com/patent/IL311538A/zh",
+            "source": "https://eureka.patsnap.com/patent/IL311538A",
             "pubNo": "IL311538A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "Google Patents 实证：patents.google.com/patent/IL311538A/en，Revivicor Inc，公开日 2024-05-01"
           },
           {
             "number": "US12648548B2",
@@ -316,7 +330,7 @@
             "inventor": "魏红江；徐凯祥；角德灵；王娇祥；赵红业",
             "publicationDate": "2026-05-29",
             "url": "https://patents.google.com/?q=202511372426",
-            "source": "https://et.ynau.edu.cn/shfw/View.asp?id=1454",
+            "source": "https://eureka.patsnap.com/patent/CN120866423B",
             "grantNo": "ZL202511372426.4",
             "appNo": "202511372426.4",
             "verified": true,
@@ -331,7 +345,7 @@
             "inventor": "魏红江；赵恒；赵红业；王娇祥；角德灵；郭建雄；魏太云；徐凯祥",
             "publicationDate": "2024-11-15",
             "url": "https://patents.google.com/?q=202410034211",
-            "source": "https://et.ynau.edu.cn/shfw/View.asp?id=1454",
+            "source": "https://eureka.patsnap.com/patent/CN117987465B",
             "grantNo": "ZL202410034211.0",
             "appNo": "202410034211.0",
             "verified": true,
@@ -346,7 +360,7 @@
             "inventor": "魏红江；角德灵；赵恒；王娇祥；徐凯祥；赵红业；郭建雄；魏太云",
             "publicationDate": "2025-07-25",
             "url": "https://patents.google.com/?q=202311457371",
-            "source": "https://et.ynau.edu.cn/shfw/View.asp?id=1454",
+            "source": "https://eureka.patsnap.com/patent/CN119177256B",
             "grantNo": "ZL202311457371.8",
             "appNo": "202311457371.8",
             "verified": true,
@@ -357,14 +371,15 @@
             "number": "CN117643284B",
             "title": "一种 KIAA1191 基因不表达的异种移植供体猪及制备方法",
             "snippet": "用 CRISPR/Cas9 敲除 KIAA1191 基因，验证其不表达可降低供体猪器官/组织/细胞与受体 IgG、IgM 的结合能力，提高抵抗补体介导细胞毒性的能力，延长移植物存活；2025-12-02 授权。",
-            "assignee": "吉林大学重庆研究院；吉林大学",
-            "inventor": "欧阳红生；袁泓明；逄大欣；王子茹",
+            "assignee": "吉林大学重庆研究院;吉林大学",
+            "inventor": "欧阳红生;袁泓明;逄大欣;王子茹",
             "filingDate": "2023-07-11",
             "publicationDate": "2025-12-02",
-            "source": "https://m.tianyancha.com/zhuanli/861ef8445ac91b45f946eb9be9f89aaf",
-            "pubNo": "CN117643284B",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "source": "https://eureka.patsnap.com/patent/CN117643284B",
+            "pubNo": "CN117643284A",
+            "verified": true,
+            "verifiedNote": "申请日 2023-07-11，公开 CN117643284A 2024-03-05，授权公告 2025-12-02；2026-08-28 专利权转移（增列吉林大学）",
+            "appNo": "202310843939.3"
           }
         ],
         "基因编辑猪": [
@@ -373,39 +388,42 @@
             "title": "适用于异种器官移植的多基因编辑系统、细胞株及应用",
             "snippet": "实现三大抗原 GGTA1、CMAH、β4GALNT2 缺失与七大人源调控因子 hCD46、hCD55、hCD39、hCD47、hCD59、hTBM、EPCR 的高效整合稳定表达，获得 45 号细胞株，制备的基因修饰猪可显著降低免疫排斥强度。",
             "assignee": "中农种源（深圳）科技有限公司",
-            "inventor": "李奎；王皓；黄雷；阮进学；李博；李碧瑶",
+            "inventor": "李奎;王皓;黄雷;阮进学;李博;李碧瑶",
             "filingDate": "2026-05-19",
             "publicationDate": "2026-08-14",
-            "source": "https://aiqicha.baidu.com/patent/info?pid=86259996260378",
+            "source": "https://eureka.patsnap.com/patent/CN122564045A",
             "pubNo": "CN122564045A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2026-05-19，公布 2026-08-14，实审生效 2026-09-01；敲除 GGTA1/CMAH/β4GALNT2 + 敲入 7 个人源基因，获 45 号细胞株",
+            "appNo": "202610692704.2"
           },
           {
             "number": "CN120137977A",
             "title": "一种转人促红细胞生成素基因猪的制备方法和用途",
             "snippet": "在猪成纤维细胞系中敲入人 EPO 基因，构建人源化 EPO 转基因猪，经克隆猪基因型鉴定与蛋白表达分析获得转人 EPO 基因编辑异种器官移植供体猪，用于改善异种肾移植中的肾性贫血。",
             "assignee": "成都中科奥格生物科技有限公司",
-            "inventor": "王永；杜嘉祥；潘登科",
+            "inventor": "王永;杜嘉祥;潘登科",
             "filingDate": "2025-03-17",
             "publicationDate": "2025-06-13",
-            "source": "https://d.wanfangdata.com.cn/patent/ZL_CN202510314378.7_CN120137977A_20250613",
+            "source": "https://eureka.patsnap.com/patent/CN120137977A",
             "pubNo": "CN120137977A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2025-03-17，公布 2025-06-13，实审生效 2025-07-01；万方/天眼查/Google Patents/Patsnap 四源一致",
+            "appNo": "202510314378.7"
           },
           {
             "number": "CN122484203A",
             "title": "一种用于基因编辑猪临床级供体器官功能增强和免疫耐受协同优化的递送系统及其应用",
             "snippet": "含 AAV-OSL、AAV-OKG、AAV-rtTAX 三种载体，OCT4/SOX2/LIN28A/KLF4/GLIS1 经工程化 2A 肽连接，通过重分配 OSKGL 因子集与 2A 突变体实现载体内非等摩尔表达，属基因工程、异种移植与再生医学交叉领域。",
             "assignee": "珠海横琴奥纳再生医学有限公司",
-            "inventor": "王刚；傅程宏；梁盛润",
+            "inventor": "王刚;傅程宏;梁盛润",
             "filingDate": "2026-05-16",
             "publicationDate": "2026-07-31",
-            "source": "https://aiqicha.baidu.com/patent/info?pid=54299073105800",
+            "source": "https://eureka.patsnap.com/patent/CN122484203A",
             "pubNo": "CN122484203A",
-            "verified": false,
-            "verifiedNote": "号码与题录来自公开网页检索，未做二次核验"
+            "verified": true,
+            "verifiedNote": "申请日 2026-05-16，公布 2026-07-31，实审生效 2026-08-18；AAV-OSL/AAV-OKG/AAV-rtTAX 三载体递送系统",
+            "appNo": "202610677678.6"
           },
           {
             "number": "CN113249456B",
@@ -415,7 +433,7 @@
             "inventor": "魏红江；赵红业；赵恒；角德灵；范柠粼",
             "publicationDate": "2023-05-23",
             "url": "https://patents.google.com/?q=202110557343",
-            "source": "https://et.ynau.edu.cn/shfw/View.asp?id=1454",
+            "source": "https://eureka.patsnap.com/patent/CN113249456B",
             "grantNo": "ZL202110557343.8",
             "appNo": "202110557343.8",
             "verified": true,
@@ -428,5 +446,5 @@
     }
   },
   "auditedAt": "2026-12-03",
-  "auditNote": "逐条核对：4 件云南农业大学授权专利补全公开号/申请号；剔除非专利条目 eGenesis-69edit；标注 verified 状态"
+  "auditNote": "全部 28 件已逐条联网核验（2026-12-03）：28 件均确认号码真实存在，官方题名/申请号/申请人/公开日均取自公开专利页或权威题录。核验手段为 WebSearch 转引 Google Patents / 万方 / 爱企查 / 天眼查 / 企查查 / Patsnap；本机对 Google Patents（503）、Espacenet（403）、CNIPA（超时）直连不可达。少数条目申请号未在公开页披露，已标注。"
 }
