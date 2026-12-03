@@ -836,18 +836,36 @@ async function loadLocalSeed() {
   } catch (e) { return null; }
 }
 
+/* ---------- 外部检索平台 ----------
+   上海市知识产权信息服务平台（专利检索分析系统，上海市知识产权局）
+   该站是 Vue hash 路由，检索结果存 localStorage，无法外部深链到结果页，
+   但支持表单预填：
+     #/form-search?ALL=<关键词或专利号>   表格检索（全部字段）
+     #/high-search?expr=<检索式>          高级检索
+   打开后输入框已填好，点一次「检索」即可。                             */
+const SIPA_BASE = 'https://xxfw.sipa.sh.gov.cn/search/#/';
+function sipaUrl(keyword, mode) {
+  const q = String(keyword || '').trim();
+  if (!q) return SIPA_BASE + 'home';
+  return mode === 'expr'
+    ? SIPA_BASE + 'high-search?expr=' + encodeURIComponent(q)
+    : SIPA_BASE + 'form-search?ALL=' + encodeURIComponent(q);
+}
+
 function localPatentLinks(number) {
   const n = String(number || '').trim();
   const zl = /^ZL(\d[\d.]*)$/i.exec(n);
   const appNo = zl ? 'CN' + zl[1] : '';
   const isPub = /^[A-Z]{2}\d/.test(n) && !zl;
-  const links = [];
-  if (isPub) {
-    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(n), primary: true });
-  } else if (appNo) {
-    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(appNo), primary: true });
-  }
   const key = appNo || n;
+  const links = [];
+  // 上海平台放第一位：政府公益平台，无需订阅即可检索，国内直连
+  links.push({ label: '上海平台', url: sipaUrl(key), primary: true, tip: '打开后检索框已填好专利号，点「检索」' });
+  if (isPub) {
+    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(n) });
+  } else if (appNo) {
+    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(appNo) });
+  }
   links.push({ label: '企查查', url: 'https://www.qcc.com/web/search?key=' + encodeURIComponent(key) });
   links.push({ label: 'Bing', url: 'https://www.bing.com/search?q=' + encodeURIComponent(key) + '+%E4%B8%93%E5%88%A9' });
   if (isPub) {
@@ -934,7 +952,8 @@ function renderPatentCards(ret) {
       (p.snippet ? '<div class="pc-snippet">' + esc(p.snippet) + '</div>' : '') +
       '<div class="pc-links">' +
         links.map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener" class="pc-link' +
-          (l === main ? ' main' : '') + '">' + esc(l.label) + '</a>').join('') +
+          (l === main ? ' main' : '') + '"' +
+          (l.tip ? ' title="' + esc(l.tip) + '"' : '') + '>' + esc(l.label) + '</a>').join('') +
       '</div>' +
     '</div>';
   }).join('') + '</div>';
@@ -963,7 +982,13 @@ function renderRetrieval(ret) {
     '<span class="rb-sep">·</span>' + esc(relTxt) + '</div>';
 
   html += '<div class="patent-section">' +
-    '<div class="ps-head">检索到的真实专利<span class="ps-hint">点击专利号或站点标签可跳转核验</span></div>' +
+    '<div class="ps-head">检索到的真实专利' +
+      '<span class="ps-hint">点专利号或站点标签可跳转核验；「上海平台」是政府公益检索入口</span>' +
+      (ret.query
+        ? '<a class="btn sm ghost" style="margin-left:auto" target="_blank" rel="noopener" ' +
+          'href="' + esc(sipaUrl(ret.query, 'expr')) + '">在上海市专利平台检索「' + esc(String(ret.query).slice(0, 14)) + '」→</a>'
+        : '') +
+    '</div>' +
     renderPatentCards(ret) + '</div>';
 
   if (ret.warning) {
