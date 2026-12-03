@@ -36,35 +36,41 @@ function clearApiBase() {
   updateApiStatus();
   toast('已清除接口地址');
 }
+function isLocalHost() {
+  return location.port === '8787' || /^127\.0\.0\.1$|^localhost$/i.test(location.hostname);
+}
 function updateApiStatus() {
   const badge = document.getElementById('apiStatusBadge');
   if (!badge) return;
+  const local = isLocalHost();
   let text, bg, fg;
   if (aiMode === 'online') {
     text = modelReady ? '已连接 · 检索+模型可用' : '已连接 · 仅检索（未配模型）';
     bg = 'var(--green-soft)'; fg = 'var(--green)';
   }
   else if (aiMode === 'checking') { text = '检测中…'; bg = 'var(--surface-soft)'; fg = 'var(--ink-3)'; }
-  else if (CFG.apiBase) { text = '代理未连接'; bg = 'var(--red-soft)'; fg = 'var(--red)'; }
-  else { text = '未配置代理'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
+  else if (local) { text = '本机代理未启动'; bg = 'var(--red-soft)'; fg = 'var(--red)'; }
+  else { text = '分享版 · 内置情报库可检索'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
   badge.textContent = text;
   badge.style.background = bg;
   badge.style.color = fg;
   const hint = document.getElementById('proxyHint');
   if (hint) {
     hint.innerHTML = aiMode === 'online'
-      ? '<b style="color:var(--green)">● 已连接本地代理</b>' +
+      ? '<b style="color:var(--green)">● 已连接</b>' +
         (modelReady
-          ? '，四大工具会先联网检索真实专利，再调用真实模型生成。'
-          : '，可联网检索真实专利；模型接口尚未配置，将只返回检索到的原始专利数据。')
-      : '<b style="color:var(--red)">● 未连接本地代理</b>，无法检索真实专利也无法调用模型。要启用：在本机 <code>网站平台/server</code> 目录双击 <code>start.bat</code>，然后点「重新检测」；或直接访问 <code>http://127.0.0.1:8787/</code>。';
+          ? '，检索与模型生成均可用。'
+          : '，可检索真实专利；模型接口尚未配置，将只返回检索到的原始专利数据。')
+      : (local
+        ? '<b style="color:var(--red)">● 本机代理未启动</b>。请在本机 <code>网站平台/server</code> 双击 <code>start.bat</code>，然后点「重新检测」；或直接访问 <code>http://127.0.0.1:8787/</code>。'
+        : '<b style="color:var(--amber)">● 分享版（纯静态网页）</b>：检索可用——会从内置真实专利情报库匹配并展示，专利号可点击核验；<b>生成不可用</b>，因为本页没有模型。要启用生成，请在「⚙ 设置」填入你自己的 OpenAI 兼容接口地址。');
   }
-  // 顶部醒目横幅：代理未连且已配置地址时显示
+  // 顶部横幅：本机未启动代理时才用红色告警；分享版用中性提示
   const banner = document.getElementById('offlineBanner');
   if (banner) {
-    if (aiMode === 'demo' && CFG.apiBase && !aiOnline) {
+    if (aiMode === 'demo' && !aiOnline && local) {
       banner.style.display = '';
-      banner.innerHTML = '<div class="ob-inner"><span class="ob-dot"></span><b>未检测到本机代理</b>，无法检索真实专利、也无法调用模型。请先运行 <code>server/start.bat</code> ' +
+      banner.innerHTML = '<div class="ob-inner"><span class="ob-dot"></span><b>本机代理未启动</b>，检索与生成都不可用。请先运行 <code>server/start.bat</code> ' +
         '<button class="ob-btn" onclick="detectAI()">重新检测</button>' +
         '<button class="ob-btn ob-btn-ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button>' +
         '<button class="ob-btn ob-btn-ghost" onclick="switchView(\'settings\')">查看设置</button></div>';
@@ -815,6 +821,94 @@ async function genFigure(btn) {
   }
 }
 
+/* ---------- 静态部署（分享版）：无后端时的本地检索 ---------- */
+// GitHub Pages 上没有 Node 代理，但真实专利情报库可以随前端一起托管。
+// 这样分享出去的链接打开就能检索真实专利、看卡片、跳转核验，而不是只显示"未连接"。
+let LOCAL_SEED = null;
+
+async function loadLocalSeed() {
+  if (LOCAL_SEED) return LOCAL_SEED;
+  try {
+    const res = await fetch('intelligence-seed.json', { cache: 'no-cache' });
+    if (!res.ok) return null;
+    LOCAL_SEED = await res.json();
+    return LOCAL_SEED;
+  } catch (e) { return null; }
+}
+
+function localPatentLinks(number) {
+  const n = String(number || '').trim();
+  const zl = /^ZL(\d[\d.]*)$/i.exec(n);
+  const appNo = zl ? 'CN' + zl[1] : '';
+  const isPub = /^[A-Z]{2}\d/.test(n) && !zl;
+  const links = [];
+  if (isPub) {
+    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(n), primary: true });
+  } else if (appNo) {
+    links.push({ label: '万方', url: 'https://d.wanfangdata.com.cn/patent/' + encodeURIComponent(appNo), primary: true });
+  }
+  const key = appNo || n;
+  links.push({ label: '企查查', url: 'https://www.qcc.com/web/search?key=' + encodeURIComponent(key) });
+  links.push({ label: 'Bing', url: 'https://www.bing.com/search?q=' + encodeURIComponent(key) + '+%E4%B8%93%E5%88%A9' });
+  if (isPub) {
+    links.push({ label: 'Google', url: 'https://patents.google.com/patent/' + encodeURIComponent(n) + '/zh' });
+  }
+  return links;
+}
+
+function cnBigrams(s) {
+  const t = String(s || '').toLowerCase().replace(/[^\u4e00-\u9fa5a-z0-9]/g, '');
+  const out = [];
+  for (let i = 0; i < t.length - 1; i++) out.push(t.slice(i, i + 2));
+  return out;
+}
+
+/** 与 server/patent-search.js 的 searchSeed 保持一致的打分规则 */
+async function localSearch(query, domainId, limit) {
+  const seed = await loadLocalSeed();
+  if (!seed) return { ok: false, error: '内置情报库加载失败（可能是本地直接双击打开了 html 文件）' };
+  const d = seed.domains[domainId] || seed.domains['ivd-tdm'];
+  if (!d || !d.queries) return { ok: false, error: '情报库中没有该领域数据' };
+
+  const ql = String(query || '').toLowerCase();
+  const hitKeys = new Set(Object.keys(d.queries).filter(k => {
+    const kl = k.toLowerCase();
+    return ql.includes(kl) || kl.includes(ql);
+  }));
+
+  const seen = new Set();
+  const all = [];
+  for (const [key, list] of Object.entries(d.queries)) {
+    for (const p of list) {
+      if (!p || !p.number || seen.has(p.number)) continue;
+      seen.add(p.number);
+      const text = (p.title + ' ' + (p.snippet || '') + ' ' + (p.assignee || '')).toLowerCase();
+      let score = 0;
+      if (ql && text.includes(ql)) score += 15;
+      let bgHit = 0;
+      for (const bg of cnBigrams(ql)) if (text.includes(bg)) bgHit++;
+      score += bgHit * 4;
+      if (hitKeys.has(key)) score += 8;
+      all.push(Object.assign({}, p, { links: localPatentLinks(p.number), score }));
+    }
+  }
+  if (!all.length) return { ok: false, error: '情报库为空' };
+
+  all.sort((a, b) => b.score - a.score);
+  const picked = all.slice(0, limit || 6);
+  return {
+    ok: true,
+    query: query,
+    total: all.length,
+    patents: picked,
+    matchedCount: picked.filter(x => x.score >= 8).length,
+    source: '内置情报库（分享版静态数据 · ' + String(seed.fetchedAt || '').slice(0, 10) + '）',
+    fetchedAt: seed.fetchedAt,
+    fromSeed: true,
+    staticMode: true
+  };
+}
+
 /* ---------- 检索结果渲染 ---------- */
 function renderPatentCards(ret) {
   return '<div class="patent-grid">' + ret.patents.map((p, i) => {
@@ -894,23 +988,49 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
   const { sys, user } = buildPrompt(kind, userContent);
 
   if (!aiOnline || !CFG.apiBase) {
+    // 分享版（静态网页）：检索类任务先用内置情报库给出真实专利，而不是直接报错
+    if (kind === 'search' || kind === 'brief') {
+      let ret = null;
+      try { ret = await localSearch(extractTopic(userContent), currentDomain, 6); } catch (e) { ret = null; }
+      if (ret && ret.ok && ret.patents.length) {
+        const tip =
+          '<div class="notice" style="margin:16px 0"><span class="ni">i</span><div>' +
+          '<b>当前是分享版（纯静态网页，没有模型）</b>：已从内置真实专利情报库检索到 ' +
+          ret.patents.length + ' 件专利，专利号可点击核验。下方只给结构化分析框架，不含模型撰写的正文。<br>' +
+          '想要完整分析与生成：点右上角「⚙ 设置」，填入你自己的 OpenAI 兼容接口地址即可；' +
+          '或在本机运行 <code>server/start.bat</code> 后用本地模型。<br>' +
+          '<span style="color:var(--ink-3)">情报库数据日期：' + String(ret.fetchedAt || '').slice(0, 10) +
+          '，为公开网页检索所得真实专利，未做官方法律状态核验。</span>' +
+          '</div></div>';
+        const text = ruleEngine(kind, userContent);
+        cache[resultId] = text;
+        result.innerHTML = renderRetrieval(ret) + tip + mdRender(text);
+        meta.textContent = '分享版 · 内置情报库 ' + ret.patents.length + ' 件（未调用模型）';
+        toast('已用内置情报库检索到 ' + ret.patents.length + ' 件真实专利；填接口后可生成正文');
+        btn.disabled = false; btn.innerHTML = original;
+        return;
+      }
+    }
+
     const text = ruleEngine(kind, userContent);
     cache[resultId] = text;
+    const isLocal = location.port === '8787' || /^127\.0\.0\.1|^localhost/.test(location.hostname);
     result.innerHTML =
       '<div class="notice" style="border-color:var(--red)"><span class="ni">!</span><div>' +
-      '<b>本机代理未连接，无法检索真实专利、也没有调用模型</b><br>' +
-      '本平台的真实检索与生成能力由本机的代理服务提供（<code>http://127.0.0.1:8787</code>）。' +
-      '请先双击运行 <code>server/start.bat</code> 启动代理，再点下方「重新检测」。<br>' +
-      '<span style="color:var(--ink-3)">若你是从 GitHub Pages 打开本页：浏览器会拦截网页访问本机服务，请直接改为访问 ' +
-      '<code>http://127.0.0.1:8787/</code>（同源页面）。</span>' +
+      (isLocal
+        ? '<b>本机代理没有启动</b><br>请双击运行 <code>server/start.bat</code>，然后点下方「重新检测」。'
+        : '<b>当前是分享版，没有模型接口</b><br>' +
+          '本页是纯静态网页，只能检索内置情报库、不能调用模型。要启用完整生成：' +
+          '点右上角「⚙ 设置」填入你自己的 OpenAI 兼容接口地址（形如 <code>https://…/v1/chat/completions</code>）。') +
       '<div style="margin-top:10px"><button class="btn sm" onclick="detectAI()">重新检测</button> ' +
-      '<button class="btn sm ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button></div>' +
-      '</div></div>' +
+      '<button class="btn sm ghost" onclick="switchView(\'settings\')">去设置接口</button>' +
+      (isLocal ? ' <button class="btn sm ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button>' : '') +
+      '</div></div></div>' +
       '<details style="margin-top:14px"><summary style="cursor:pointer;color:var(--ink-3);font-size:13px">' +
       '展开查看规则引擎草稿（结构参考，不含任何真实专利数据）</summary><div style="margin-top:12px">' +
       mdRender(text) + '</div></details>';
-    meta.textContent = '未连接代理 · 规则引擎草稿（无真实专利、未调用模型）';
-    toast('未连接本机代理：请运行 server/start.bat，或访问 http://127.0.0.1:8787/');
+    meta.textContent = '未连接 · 规则引擎草稿（无真实专利、未调用模型）';
+    toast(isLocal ? '本机代理未启动：请运行 server/start.bat' : '分享版无模型：可在设置页填入自己的接口地址');
     btn.disabled = false; btn.innerHTML = original;
     return;
   }
