@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-07",
+    "domain": "ivd-tdm",
+    "domainLabel": "IVD/TDM",
+    "title": "IVD/TDM 每周情报简报（2026-12-07）",
+    "file": "2026-12-07_IVD-TDM每周情报简报.md",
+    "summary": "迈瑞/亚辉龙平台工程专利 10 条；圣湘、利德曼、普门、九强密集获证；安图 75% 控股希肯；青海检验类价格 12-01 正式执行。"
+  },
+  {
+    "date": "2026-12-07",
+    "domain": "xenotransplantation",
+    "domainLabel": "异种移植",
+    "title": "异种移植每周情报简报（2026-12-07）",
+    "file": "2026-12-07_异种移植每周情报简报.md",
+    "summary": "核心专利连续两周为空；无血液灌注猪肾自体移植 14 天、青岛人源化猪与异种肝进展、ChoironeX 胸腺肾 1 期试验、imlifidase FDA 审评。"
+  },
+  {
     "date": "2026-12-02",
     "domain": "xenotransplantation",
     "domainLabel": "异种移植",
