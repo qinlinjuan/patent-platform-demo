@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-14",
+    "domain": "ivd-tdm",
+    "domainLabel": "IVD/TDM",
+    "title": "IVD/TDM 每周情报简报（2026-12-14）",
+    "file": "2026-12-14_IVD-TDM每周情报简报.md",
+    "summary": "TDM 空窗终结：便携质谱 POCT 四药同测专利公开；西门子医疗 IVD 拟独立为 Olyrian Diagnostics；宝济 KJ103 最高 11.25 亿元授权。"
+  },
+  {
+    "date": "2026-12-14",
+    "domain": "xenotransplantation",
+    "domainLabel": "异种移植",
+    "title": "异种移植每周情报简报（2026-12-14）",
+    "file": "2026-12-14_异种移植每周情报简报.md",
+    "summary": "核心专利连续三周为空；KJ103 商业化授权落地、赛诺 5/11 基因编辑供体猪、EXTEND 胸腺肾试验登记刷新。"
+  },
+  {
     "date": "2026-12-07",
     "domain": "ivd-tdm",
     "domainLabel": "IVD/TDM",
