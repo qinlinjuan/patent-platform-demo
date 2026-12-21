@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-21",
+    "domain": "ivd-tdm",
+    "domainLabel": "IVD/TDM",
+    "title": "IVD/TDM 每周情报简报（2026-12-21）",
+    "file": "2026-12-21_IVD-TDM每周情报简报.md",
+    "summary": "TDM 直接专利连续两周空窗，内标定量与抗干扰专利成主线；FDA 批准 GRAIL Galleri 全球首个多癌种血筛；山西检验价格六档征求意见。"
+  },
+  {
+    "date": "2026-12-21",
+    "domain": "xenotransplantation",
+    "domainLabel": "异种移植",
+    "title": "异种移植每周情报简报（2026-12-21）",
+    "file": "2026-12-21_异种移植每周情报简报.md",
+    "summary": "核心专利连续四周为空；云南农大国家级供体猪场景把病原监测检测列为关键技术；《柳叶刀》猪肾桥接人肾移植研究集中解读。"
+  },
+  {
     "date": "2026-12-14",
     "domain": "ivd-tdm",
     "domainLabel": "IVD/TDM",
