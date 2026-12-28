@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-28",
+    "domain": "ivd-tdm",
+    "domainLabel": "IVD/TDM",
+    "title": "IVD/TDM 每周情报简报（2026-12-28）",
+    "file": "2026-12-28_IVD-TDM每周情报简报.md",
+    "summary": "TDM 直接专利连续三周空窗，居家自检与仪器工程成主线；市场监管总局发布自测用 IVD 仪器与多重核酸检测国标；科华生物一次获 7 证。"
+  },
+  {
+    "date": "2026-12-28",
+    "domain": "xenotransplantation",
+    "domainLabel": "异种移植",
+    "title": "异种移植每周情报简报（2026-12-28）",
+    "file": "2026-12-28_异种移植每周情报简报.md",
+    "summary": "核心专利连续五周为空；国家卫健委评估规则把异种移植列为须现场核查的高风险技术；eGenesis 猪肾满一年细节披露、2027Q1 启动 33 人 RESTORE 试验。"
+  },
+  {
     "date": "2026-12-21",
     "domain": "ivd-tdm",
     "domainLabel": "IVD/TDM",
