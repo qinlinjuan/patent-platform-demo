@@ -253,6 +253,50 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .result-body{padding:16px;font-size:13.5px}
   .patent-card{padding:11px 12px}
 }
+
+/* ===== v3.20 初稿避让 / 参考建议 / 案件材料 / 人工复核 ===== */
+.tier{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.tier.ok{background:var(--green-soft);color:var(--green);border-color:var(--green)}
+.tier.warn{background:var(--amber-soft);color:var(--amber);border-color:#e8d5a8}
+.tier.ref{background:var(--red-soft);color:var(--red);border-color:var(--red)}
+.suggest-card{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--surface);margin-top:12px}
+.suggest-card.ref-suggest{border-color:#e8b4ad;background:#fffbfa}
+.sc-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+.sc-flag{font-size:10.5px;padding:2px 8px;border-radius:6px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.sc-flag.ref{background:var(--red);color:#fff}
+.sc-flag.ok{background:var(--green-soft);color:var(--green)}
+.sc-note{font-size:12px;color:var(--ink-2);line-height:1.8;margin:6px 0 10px}
+.mini-table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+.mini-table th,.mini-table td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.mini-table th{background:var(--surface-soft);font-weight:650;white-space:nowrap}
+.mini-input{width:100%;border:1px solid var(--line-2);border-radius:6px;padding:5px 8px;font-size:12px;font-family:var(--font)}
+.mini-area{width:100%;min-height:92px;border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;font-size:12px;font-family:var(--font);line-height:1.7;resize:vertical}
+.chk-line{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);margin-top:8px;cursor:pointer;font-weight:500}
+.chk-line input{width:auto;margin:0}
+.mat-list{margin-top:8px}
+.mat-item{border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:9px;background:var(--surface)}
+.mat-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.mat-kind{font-size:10.5px;padding:2px 8px;border-radius:6px;background:var(--purple-soft);color:var(--purple);font-weight:600}
+.mat-ver{font-size:10.5px;padding:2px 7px;border-radius:6px;background:var(--surface-soft);border:1px solid var(--line);color:var(--ink-2);font-family:var(--mono)}
+.mat-meta{font-size:11.5px;color:var(--ink-3);margin-top:5px;line-height:1.7;word-break:break-all}
+.mat-text{margin-top:8px}
+.mat-older{margin-top:8px;font-size:11.5px;color:var(--ink-2)}
+.mat-older summary{cursor:pointer}
+.mat-old-row{padding:4px 0;border-top:1px dashed var(--line);line-height:1.7}
+.mat-old-row a{color:var(--accent)}
+.review-card{border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;background:var(--surface)}
+.rc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rc-id{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:6px}
+.rc-law{font-size:11.5px;color:var(--ink-3);margin-left:auto}
+.rc-row{display:flex;gap:10px;font-size:12.5px;line-height:1.8;margin:4px 0}
+.rc-k{flex:0 0 126px;color:var(--ink-3);font-size:12px}
+.rc-row>span:last-child{flex:1;min-width:0;word-break:break-word}
+.rc-select,.rc-note{border:1px solid var(--line-2);border-radius:7px;padding:5px 8px;font-size:12px;font-family:var(--font);background:#fff}
+.rc-note{width:62%;margin-left:6px}
+.pending-list{margin:4px 0 0 20px;font-size:12.5px;line-height:1.9;color:var(--ink-2)}
+.uploaded-fig{margin-top:10px}
+.uploaded-fig img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.file-note{font-size:11.5px;color:var(--ink-3);margin-top:6px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -408,8 +452,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <!-- ============ DRAFT ============ -->
 <div class="view" id="view-draft">
-  <div class="sec-h"><span class="no">02</span><h2>专利初稿与权利要求生成</h2></div>
-  <p class="sec-sub">把实验数据与技术方案整理成符合规范的发明专利申请初稿。</p>
+  <div class="sec-h"><span class="no">02</span><h2>专利初稿生成</h2></div>
+  <p class="sec-sub">基于技术资料与已检索专利生成初稿：检索到的真实专利作为差异化避让依据并写入《检索比对与避让说明》；缺少实测数据或参考附图时提供明确标注的「参考建议」，可人工确认、编辑或替换，不会当作真实数据或已确认附图使用。</p>
   <div class="panel">
     <div class="panel-h"><h3>◈ 撰写任务配置</h3><span class="badge" id="draftDomainBadge">IVD/TDM</span></div>
     <div class="field">
@@ -431,8 +475,28 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <textarea id="draftIdea" placeholder="例：采用特定前处理试剂组合降低基质效应，配合内标法提升LC-MS/MS检测他克莫司的灵敏度与准确度…"></textarea>
     </div>
     <div class="field">
-      <label>实验数据<span class="hint">表格、数值、图表可直接粘贴；缺失数据会标注待补充</span></label>
+      <label>实验数据<span class="hint">表格、数值、图表可直接粘贴；缺失时以「参考建议·数据示例」标注，须替换为实测数据</span></label>
       <textarea id="draftData" placeholder="例：线性范围 1–50 ng/mL，R²=0.998；批内CV 3.2%–6.8%，批间CV 4.1%–7.5%；回收率 92.4%–107.8%…"></textarea>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>导入技术资料<span class="hint">txt / md / csv / json / docx / 图片</span></label>
+        <input type="file" id="draftFiles" multiple accept=".txt,.md,.csv,.json,.docx,.pdf,.png,.jpg,.jpeg,.svg" onchange="importDraftFiles()">
+        <div class="file-note" id="draftFileNote">文本类资料自动填入「技术方案与想法」或「实验数据」（文件名含 数据/结果/线性/精密度 时优先填入实验数据）；图片作为参考附图；PDF 请复制文本粘贴。</div>
+      </div>
+      <div class="field">
+        <label>参考附图（可选）<span class="hint">上传后替换「参考建议附图」，视为用户提供</span></label>
+        <input type="file" id="draftFigFile" accept="image/*,.svg" onchange="onDraftFigFile(this)">
+        <div id="draftFigPreview"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label>差异化避让设置</label>
+      <label class="chk-line"><input type="checkbox" id="draftAvoid" checked> 生成时自动检索真实专利，并写入《检索比对与避让说明》</label>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn btn-ghost btn-sm" onclick="importLastRetrieval()">带入检索模块最近结果</button>
+        <span class="file-note" id="draftRetrievalNote">尚未带入检索结果；生成时自动检索（本机代理优先 EPO OPS 实时联网，离线时用内置专利库，0 件如实显示）。</span>
+      </div>
     </div>
     <div class="field">
       <label>输出范围</label>
@@ -446,56 +510,138 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <button class="btn btn-primary" id="draftBtn" onclick="runDraft()">✎ 生成专利初稿</button>
       <button class="btn btn-ghost btn-sm" onclick="copyResult('draftResult')">复制结果</button>
       <button class="btn btn-ghost btn-sm" onclick="downloadResult('draftResult','专利初稿')">导出 MD</button>
+      <button class="btn btn-ghost btn-sm" onclick="downloadDraftFull()">导出完整初稿（含避让与参考建议）</button>
     </div>
   </div>
   <div class="result" id="draftResultBox">
     <div class="result-h"><h3>◈ 生成的初稿</h3><span id="draftMeta" style="font-size:11px;color:var(--ink-3)"></span></div>
     <div class="result-body" id="draftResult"><div class="empty-state"><span class="em">✎</span>填写技术方案与实验数据后点击「生成专利初稿」</div></div>
   </div>
+  <div class="panel" id="draftExtraBox" style="display:none;margin-top:18px">
+    <div class="panel-h"><h3>◈ 检索比对与避让记录 · 参考建议</h3><span class="badge">人工确认区</span></div>
+    <div id="draftAvoidance"></div>
+    <div id="draftRefSuggestions"></div>
+  </div>
 </div>
 
 <!-- ============ OA ============ -->
 <div class="view" id="view-oa">
   <div class="sec-h"><span class="no">03</span><h2>审查意见分析与答复</h2></div>
-  <p class="sec-sub">逐条解析审查意见，制定答复策略，起草意见陈述书。</p>
+  <p class="sec-sub">关联案件并上传审查意见通知书、对比文件等材料（保留版本与来源），自动梳理驳回理由、质疑点、法律依据与引用依据，逐项分析对权利要求及说明书的影响，给出答辩方向、修改建议与基于现有材料的授权可能性评估，并生成结构化答辩稿件；所有结论标注依据来源、区分明确结论与待确认事项，支持逐项人工复核。</p>
+
+  <div class="panel" id="oaCasePanel">
+    <div class="panel-h"><h3>◈ 案件关联</h3><span class="badge" id="oaStoreBadge">检测中…</span></div>
+    <div class="row2">
+      <div class="field">
+        <label>选择已有案件</label>
+        <select id="oaCaseSelect" onchange="selectOACase(this.value)"><option value="">（未选择，先新建案件）</option></select>
+      </div>
+      <div class="field">
+        <label>案件状态</label>
+        <input id="oaCaseStatus" placeholder="例：第一次审查意见答复中">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>申请号 / 案件编号</label>
+        <input id="oaAppNo" placeholder="例：CN202611608372.0">
+      </div>
+      <div class="field">
+        <label>发明名称</label>
+        <input id="oaCaseTitle" placeholder="例：一种检测他克莫司的试剂盒及方法">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary btn-sm" onclick="createOACase()">+ 新建 / 保存案件</button>
+      <button class="btn btn-ghost btn-sm" onclick="loadCases().then(renderCaseSelect)">刷新案件列表</button>
+      <span class="file-note" id="oaCaseHint" style="margin:0">案件与材料默认保存在本机代理；分享版保存在当前浏览器，换设备不同步。</span>
+    </div>
+  </div>
+
+  <div class="panel" id="oaMaterialPanel">
+    <div class="panel-h"><h3>◈ 材料上传（保留版本与来源）</h3><span class="badge" id="oaMaterialBadge">0 份材料</span></div>
+    <div class="row2">
+      <div class="field">
+        <label>材料类型</label>
+        <select id="oaMatKind">
+          <option value="auto">自动识别（按文件名）</option>
+          <option value="审查意见通知书">审查意见通知书</option>
+          <option value="对比文件">对比文件</option>
+          <option value="本申请文件">本申请文件（权利要求/说明书）</option>
+          <option value="检索报告">检索报告</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>材料来源</label>
+        <select id="oaMatSource">
+          <option value="专利局电子申请系统">专利局电子申请系统</option>
+          <option value="官方通知书下载">官方通知书下载</option>
+          <option value="代理机构邮件">代理机构邮件</option>
+          <option value="人工整理">人工整理</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>来源说明 / 文号<span class="hint">可选</span></label>
+        <input id="oaMatSourceNote" placeholder="例：2026-12-20 发文，发文序号 …；或邮件主题/发件人">
+      </div>
+      <div class="field">
+        <label>版本备注<span class="hint">可选</span></label>
+        <input id="oaMatVersionNote" placeholder="例：第一次审查意见通知书原件；或带签章扫描件">
+      </div>
+    </div>
+    <div class="field">
+      <label>上传文件<span class="hint">.txt .md .csv .json .docx .pdf .png .jpg，单文件 ≤ 8 MB；同名同类型再次上传自动升版本</span></label>
+      <input type="file" id="oaFileInput" multiple accept=".txt,.md,.csv,.json,.docx,.pdf,.png,.jpg,.jpeg,.svg" onchange="uploadOAMaterials()">
+    </div>
+    <details class="warn-box"><summary>或直接粘贴文本新增材料（PDF 无法提取文本 / 快速录入时用）</summary><div>
+      <div class="field"><label>材料名称</label><input id="oaMatPasteName" placeholder="例：第一次审查意见通知书（文本版）"></div>
+      <div class="field"><label>材料正文</label><textarea id="oaMatPasteText" placeholder="粘贴审查意见通知书 / 对比文件正文…"></textarea></div>
+      <button class="btn btn-ghost btn-sm" onclick="addOAPasteMaterial()">+ 添加文本材料</button>
+    </div></details>
+    <div id="oaMaterialList" class="mat-list"><div class="empty-state" style="padding:16px">选择案件后显示已上传材料（含版本、来源、提取状态）</div></div>
+  </div>
+
   <div class="panel">
-    <div class="panel-h"><h3>◈ 审查意见配置</h3><span class="badge" id="oaDomainBadge">IVD/TDM</span></div>
+    <div class="panel-h"><h3>◈ 分析配置</h3><span class="badge" id="oaDomainBadge">IVD/TDM</span></div>
     <div class="field">
       <label>技术领域</label>
       <div class="chip-group" id="oaDomainChips"></div>
     </div>
-    <div class="row2">
-      <div class="field">
-        <label>申请号 / 案件编号<span class="hint">可选</span></label>
-        <input id="oaAppNo" placeholder="例：CN202611608372.0">
-      </div>
-      <div class="field">
-        <label>答复需求</label>
-        <select id="oaGoal">
-          <option value="full">分析 + 策略 + 意见陈述书</option>
-          <option value="analysis">仅逐条分析成立性</option>
-          <option value="reply">仅起草意见陈述书</option>
-          <option value="amend">权利要求修改建议</option>
-        </select>
-      </div>
+    <div class="field">
+      <label>答复需求</label>
+      <select id="oaGoal">
+        <option value="full">完整分析 + 答辩策略 + 结构化答辩稿件</option>
+        <option value="analysis">仅问题梳理与影响分析</option>
+        <option value="reply">仅起草结构化答辩稿件</option>
+        <option value="amend">仅权利要求修改建议</option>
+      </select>
     </div>
     <div class="field">
-      <label>审查意见通知书内容<span class="hint">粘贴审查意见全文或关键段落</span></label>
-      <textarea id="oaText" style="min-height:160px" placeholder="例：权利要求1不具备创造性，不符合专利法第22条第3款的规定。对比文件1（CNxxxA）公开了…"></textarea>
+      <label>补充粘贴：审查意见通知书<span class="hint">可选；已上传材料时自动带入，此处可补充/覆盖</span></label>
+      <textarea id="oaText" style="min-height:140px" placeholder="例：权利要求1不具备创造性，不符合专利法第22条第3款的规定。对比文件1（CNxxxA）公开了…"></textarea>
     </div>
     <div class="field">
-      <label>本申请权利要求 / 技术方案<span class="hint">可选，提供后分析更准确</span></label>
-      <textarea id="oaClaims" style="min-height:100px" placeholder="粘贴本申请权利要求书或核心技术方案…"></textarea>
+      <label>补充粘贴：本申请权利要求 / 技术方案<span class="hint">可选；建议同时上传本申请文件材料</span></label>
+      <textarea id="oaClaims" style="min-height:90px" placeholder="粘贴本申请权利要求书或核心技术方案…"></textarea>
     </div>
     <div class="actions">
       <button class="btn btn-primary" id="oaBtn" onclick="runOA()">⚖ 分析并起草答复</button>
-      <button class="btn btn-ghost btn-sm" onclick="copyResult('oaResult')">复制结果</button>
-      <button class="btn btn-ghost btn-sm" onclick="downloadResult('oaResult','审查意见答复')">导出 MD</button>
+      <button class="btn btn-ghost btn-sm" onclick="copyResult('oaResult')">复制分析结果</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportOAReport()">导出完整答辩稿件（含材料与复核）</button>
     </div>
   </div>
   <div class="result" id="oaResultBox">
-    <div class="result-h"><h3>◈ 分析结果与答复稿</h3><span id="oaMeta" style="font-size:11px;color:var(--ink-3)"></span></div>
-    <div class="result-body" id="oaResult"><div class="empty-state"><span class="em">⚖</span>粘贴审查意见内容后点击「分析并起草答复」</div></div>
+    <div class="result-h"><h3>◈ 分析结果与结构化答辩稿件</h3><span id="oaMeta" style="font-size:11px;color:var(--ink-3)"></span></div>
+    <div class="result-body" id="oaResult"><div class="empty-state"><span class="em">⚖</span>关联案件并上传材料（或粘贴审查意见）后点击「分析并起草答复」</div></div>
+  </div>
+  <div class="panel" id="oaReviewPanel" style="display:none;margin-top:18px">
+    <div class="panel-h"><h3>◈ 人工复核（逐项）</h3><span class="badge" id="oaReviewProgress">0 / 0 已复核</span></div>
+    <p class="sec-sub" style="margin-bottom:12px;font-size:12px">以下为根据通知书原文与材料自动抽取的质疑点：「明确结论」指材料原文直接载明，「待确认」指规则推断或材料不足。复核结论与备注会随完整答辩稿件一并导出。</p>
+    <div id="oaReviewBox"></div>
   </div>
 </div>
 
@@ -617,7 +763,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=3.19"></script>
-<script src="app.js?v=3.19"></script>
+<script src="config.js?v=3.20"></script>
+<script src="app.js?v=3.20"></script>
 </body>
 </html>
