@@ -976,6 +976,348 @@ const MATCH_THRESHOLD = 8;
  * 只返回真正命中的专利（score >= MATCH_THRESHOLD）；命中为 0 就返回空数组，
  * 由 renderRetrieval 显示空状态，绝不用同领域专利凑满 6 条。
  */
+/* ============================================================
+   分享版（纯静态网页）实时检索：浏览器直连 EPO OPS（可选）
+   - 凭证只存用户本机浏览器 localStorage；请求由浏览器直接发往 ops.epo.org，
+     静态页面与公开仓库里没有任何密钥。
+   - 未配置凭证 / 请求失败时，回退到内置 100 件已核验专利库。
+   ============================================================ */
+const OPS_KEY_LS = 'patent_platform_ops_key';
+const OPS_SECRET_LS = 'patent_platform_ops_secret';
+let opsTokCache = { sig: '', token: '', exp: 0 };
+
+function getOpsCreds() {
+  try {
+    const key = (localStorage.getItem(OPS_KEY_LS) || '').trim();
+    const secret = (localStorage.getItem(OPS_SECRET_LS) || '').trim();
+    return (key && secret) ? { key: key, secret: secret } : null;
+  } catch (e) { return null; }
+}
+function updateOpsBadge() {
+  const badge = document.getElementById('opsStatusBadge');
+  if (!badge) return;
+  const c = getOpsCreds();
+  badge.textContent = c ? '已配置 · 实时联网检索' : '未配置 · 用内置库';
+  badge.style.background = c ? 'var(--green-soft)' : 'var(--amber-soft)';
+  badge.style.color = c ? 'var(--green)' : 'var(--amber)';
+}
+async function saveOpsCreds() {
+  const key = (document.getElementById('opsKeyInput').value || '').trim();
+  const secret = (document.getElementById('opsSecretInput').value || '').trim();
+  if (!key || !secret) { toast('请把 Consumer Key 和 Consumer Secret 都填上'); return; }
+  localStorage.setItem(OPS_KEY_LS, key);
+  localStorage.setItem(OPS_SECRET_LS, secret);
+  opsTokCache = { sig: '', token: '', exp: 0 };
+  updateOpsBadge();
+  toast('已保存到本机浏览器，正在向 EPO OPS 申请令牌测试…');
+  try {
+    await opsToken({ key: key, secret: secret });
+    toast('EPO OPS 连接成功：分享版现在可以实时联网检索了');
+  } catch (e) {
+    toast('已保存，但测试未通过：' + e.message);
+  }
+}
+function clearOpsCreds() {
+  try {
+    localStorage.removeItem(OPS_KEY_LS);
+    localStorage.removeItem(OPS_SECRET_LS);
+  } catch (e) {}
+  opsTokCache = { sig: '', token: '', exp: 0 };
+  const k = document.getElementById('opsKeyInput'); if (k) k.value = '';
+  const sc = document.getElementById('opsSecretInput'); if (sc) sc.value = '';
+  updateOpsBadge();
+  toast('已清除 EPO OPS 凭证（分享版回退到内置专利库检索）');
+}
+
+async function opsToken(creds) {
+  const c = creds || getOpsCreds();
+  if (!c) throw new Error('未配置 EPO OPS Key/Secret');
+  if (opsTokCache.sig === c.key && opsTokCache.token && Date.now() < opsTokCache.exp - 60000) return opsTokCache.token;
+  const res = await fetch('https://ops.epo.org/3.2/auth/accesstoken', {
+    method: 'POST',
+    headers: { 'Authorization': 'Basic ' + btoa(c.key + ':' + c.secret), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=client_credentials'
+  });
+  if (!res.ok) throw new Error('取 OPS 令牌失败 HTTP ' + res.status + (res.status === 401 ? '（Key/Secret 不对？）' : ''));
+  const j = await res.json().catch(() => ({}));
+  if (!j.access_token) throw new Error('OPS 未返回 access_token');
+  opsTokCache = { sig: c.key, token: j.access_token, exp: Date.now() + (Number(j.expires_in) || 1200) * 1000 };
+  return opsTokCache.token;
+}
+
+/* 中文 → 英文检索词表（与服务端 patent-search.js 的 OPS_EN_LEXICON 保持一致；OPS 全文索引以英文为主） */
+const OPS_EN_LEXICON = [
+  ['治疗药物监测', ['therapeutic drug monitoring']],
+  ['血药浓度监测', ['therapeutic drug monitoring', 'blood concentration']],
+  ['血药浓度', ['blood concentration', 'therapeutic drug monitoring']],
+  ['药物浓度', ['drug concentration']],
+  ['他克莫司', ['tacrolimus']],
+  ['西罗莫司', ['sirolimus', 'rapamycin']],
+  ['雷帕霉素', ['rapamycin']],
+  ['环孢素', ['cyclosporine']],
+  ['茶碱', ['theophylline']],
+  ['地高辛', ['digoxin']],
+  ['甲氨蝶呤', ['methotrexate']],
+  ['万古霉素', ['vancomycin']],
+  ['化学发光', ['chemiluminescence']],
+  ['电化学发光', ['electrochemiluminescence']],
+  ['质谱', ['mass spectrometry']],
+  ['液相色谱质谱', ['liquid chromatography mass spectrometry']],
+  ['液质联用', ['liquid chromatography mass spectrometry', 'liquid chromatography-tandem mass spectrometry']],
+  ['串联质谱', ['liquid chromatography-tandem mass spectrometry']],
+  ['液相色谱', ['liquid chromatography']],
+  ['微流控', ['microfluidic']],
+  ['免疫层析', ['immunochromatographic', 'lateral flow']],
+  ['胶体金', ['colloidal gold']],
+  ['免疫分析', ['immunoassay']],
+  ['核酸扩增', ['nucleic acid amplification']],
+  ['生物标志物', ['biomarker']],
+  ['样本前处理', ['sample preparation']],
+  ['异种移植', ['xenotransplantation']],
+  ['基因编辑', ['gene editing']],
+  ['芯片', ['chip']],
+  ['传感器', ['sensor']],
+  ['试剂盒', ['kit']],
+  ['测序', ['sequencing']],
+  ['荧光', ['fluorescence']],
+  ['抗体', ['antibody']],
+  ['抗原', ['antigen']]
+];
+const OPS_ASCII_ALIASES = {
+  'tdm': 'therapeutic drug monitoring',
+  'lc-ms': 'liquid chromatography mass spectrometry', 'lcms': 'liquid chromatography mass spectrometry',
+  'lc-ms/ms': 'liquid chromatography-tandem mass spectrometry',
+  'pcr': 'polymerase chain reaction',
+  'elisa': 'enzyme-linked immunosorbent assay',
+  'poct': 'point-of-care testing'
+};
+
+function opsExpandTerms(q) {
+  const raw = String(q || '').trim();
+  const items = [];
+  const push = (idx, t) => {
+    t = String(t || '').replace(/"/g, '').trim();
+    if (t.length < 2) return;
+    if (items.some(x => x.text.toLowerCase() === t.toLowerCase())) return;
+    items.push({ idx: idx == null ? raw.length : idx, text: t });
+  };
+  const hasCJK = s => /[\u4e00-\u9fff]/.test(s);
+  const lex = OPS_EN_LEXICON.slice().sort((a, b) => b[0].length - a[0].length);
+  let rest = raw;
+  const zhHit = new Set();
+  for (const pair of lex) {
+    const zh = pair[0], ens = pair[1];
+    let from = 0, idx;
+    while ((idx = rest.indexOf(zh, from)) >= 0) {
+      zhHit.add(zh);
+      ens.forEach(e => push(idx, e));
+      rest = rest.slice(0, idx) + new Array(zh.length + 1).join(' ') + rest.slice(idx + zh.length);
+      from = idx + zh.length;
+    }
+  }
+  const toks = raw.replace(/["“”]/g, ' ').split(/[\s,，、;；/()（）]+/).map(x => x.trim()).filter(x => x.length >= 2);
+  let cursor = 0;
+  for (const t of toks) {
+    let idx = raw.indexOf(t, cursor);
+    if (idx >= 0) cursor = idx + t.length; else idx = raw.length;
+    if (hasCJK(t)) {
+      if (!Array.from(zhHit).some(k => t.indexOf(k) >= 0)) push(idx, t);
+    } else {
+      push(idx, OPS_ASCII_ALIASES[t.toLowerCase()] || t);
+    }
+  }
+  items.sort((a, b) => a.idx - b.idx);
+  const terms = [];
+  for (const it of items) if (!terms.some(x => x.toLowerCase() === it.text.toLowerCase())) terms.push(it.text);
+  if (!terms.length) terms.push(raw);
+  return terms.slice(0, 6);
+}
+function opsCqlSteps(terms) {
+  const q = (field, list, op) => {
+    const parts = list.map(t => field + '="' + t + '"');
+    return parts.length === 1 ? parts[0] : '(' + parts.join(' ' + op + ' ') + ')';
+  };
+  const steps = [];
+  if (terms.length >= 2) {
+    steps.push(q('ti', terms, 'and'));
+    steps.push(q('ta', terms, 'and'));
+    const pairs = [];
+    for (let i = 0; i < terms.length && pairs.length < 3; i++) {
+      for (let j = i + 1; j < terms.length && pairs.length < 3; j++) pairs.push([terms[i], terms[j]]);
+    }
+    for (const pr of pairs) steps.push(q('ti', pr, 'and'));
+    for (const pr of pairs) steps.push(q('ta', pr, 'and'));
+  }
+  steps.push(q('ti', terms, 'or'));
+  steps.push(q('ta', terms, 'or'));
+  return steps;
+}
+function opsAttr(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number') return String(v);
+  if (Array.isArray(v)) return opsAttr(v[0]);
+  if (typeof v === 'object') {
+    if (typeof v.$ === 'string') return v.$.trim();
+    if (v.value != null) return opsAttr(v.value);
+  }
+  return '';
+}
+function opsList(v) { return Array.isArray(v) ? v : (v == null ? [] : [v]); }
+function opsPickLang(list, prefer) {
+  const arr = opsList(list);
+  for (const lang of (prefer || ['ol', 'zh', 'cn', 'en'])) {
+    const hit = arr.find(x => String(x && (x['@lang'] || '')).toLowerCase() === lang);
+    if (hit) return hit;
+  }
+  return arr[0];
+}
+function opsRefId(ref) {
+  if (!ref) return '';
+  for (const d of opsList(ref['document-id'] || ref['ops:document-id'])) {
+    if (String(d['@document-id-type'] || '') === 'docdb') {
+      const n = opsAttr(d['doc-number'] || d['ops:doc-number']);
+      if (n) return opsAttr(d.country || d['ops:country']) + n + opsAttr(d.kind || d['ops:kind']);
+    }
+  }
+  return '';
+}
+function opsDocId(ref, type, withKind) {
+  if (!ref) return '';
+  const want = type || 'docdb';
+  for (const d of opsList(ref['document-id'] || ref['ops:document-id'])) {
+    if (String(d['@document-id-type'] || '') === want) {
+      const n = opsAttr(d['doc-number'] || d['ops:doc-number']);
+      if (!n) continue;
+      if (want !== 'docdb') return n;
+      const c = opsAttr(d.country || d['ops:country']);
+      const k = withKind === false ? '' : opsAttr(d.kind || d['ops:kind']);
+      return c + n + k;
+    }
+  }
+  return '';
+}
+function parseOpsBiblio(bj, num) {
+  const doc = opsList((function find(o, key, depth) {
+    if (o == null || depth > 8 || typeof o !== 'object') return undefined;
+    if (Object.prototype.hasOwnProperty.call(o, key)) return o[key];
+    for (const k of Object.keys(o)) {
+      const hit = find(o[k], key, depth + 1);
+      if (hit !== undefined) return hit;
+    }
+    return undefined;
+  })(bj, 'exchange-document', 0))[0];
+  if (!doc) return null;
+  const bd = doc['bibliographic-data'] || doc;
+  const tNode = opsPickLang(bd['invention-title'] || doc['invention-title'], ['ol', 'zh', 'cn', 'en']);
+  const title = opsAttr(tNode) || '（EPO OPS 命中，题录请点开查看）';
+  let snippet = '';
+  const aNode = opsPickLang(doc['abstract'], ['ol', 'zh', 'cn', 'en']);
+  if (aNode) {
+    snippet = opsList(aNode.p != null ? aNode.p : aNode).map(opsAttr).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  }
+  snippet = snippet.slice(0, 220);
+  let pubDate = '';
+  const pubRef = bd['publication-reference'];
+  for (const d of opsList(pubRef && (pubRef['document-id'] || pubRef['ops:document-id']))) {
+    if (String(d['@document-id-type'] || '') === 'docdb') { pubDate = opsAttr(d.date); break; }
+  }
+  if (/^\d{8}$/.test(pubDate)) pubDate = pubDate.slice(0, 4) + '-' + pubDate.slice(4, 6) + '-' + pubDate.slice(6, 8);
+  let appNo = opsDocId(bd['application-reference'], 'docdb', false) || opsDocId(bd['application-reference'], 'original');
+  appNo = appNo.replace(/^[A-Za-z]{2}/, '');
+  if (!/^\d{8,}\.?[\dX]?$/.test(appNo)) appNo = '';
+  let assignee = '';
+  const parties = bd.parties || {};
+  const applicants = opsList((parties.applicants && parties.applicants.applicant) || bd.applicant);
+  const nameOf = a => {
+    const an = a && a['applicant-name'];
+    if (an) return opsAttr(an.name != null ? an.name : an);
+    return opsAttr(a);
+  };
+  const origApps = applicants.filter(a => String(a['@data-format'] || '') === 'original');
+  for (const a of (origApps.length ? origApps : applicants)) {
+    const nm = nameOf(a);
+    if (nm) { assignee = nm; break; }
+  }
+  const invs = opsList((parties.inventors && parties.inventors.inventor) || bd.inventor);
+  const invName = i => {
+    const n = i && i['inventor-name'];
+    return n ? opsAttr(n.name != null ? n.name : n) : '';
+  };
+  const origInvs = invs.filter(i => String(i['@data-format'] || '') === 'original');
+  const inventor = (origInvs.length ? origInvs : invs).map(invName).filter(Boolean).slice(0, 3).join('；');
+  return { number: num, title: title, snippet: snippet, assignee: assignee || '（题录未披露申请人）', inventor: inventor, filingDate: '', publicationDate: pubDate, appNo: appNo };
+}
+
+async function opsProbe(cql, token, limit) {
+  const url = 'https://ops.epo.org/3.2/rest-services/published-data/search?q=' + encodeURIComponent(cql) + '&Range=1-' + limit;
+  const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } });
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error('OPS 检索 HTTP ' + res.status);
+  const sj = await res.json().catch(() => null);
+  if (!sj) return [];
+  const refs = opsList(sj['ops:world-patent-data'] && sj['ops:world-patent-data']['ops:biblio-search'] &&
+    sj['ops:world-patent-data']['ops:biblio-search']['ops:search-result'] &&
+    sj['ops:world-patent-data']['ops:biblio-search']['ops:search-result']['ops:publication-reference']);
+  const out = [];
+  for (const r of refs) {
+    const id = opsRefId(r) || (opsAttr(r['@country']) + opsAttr(r['@doc-number']) + opsAttr(r['@kind']));
+    if (id && out.indexOf(id) < 0) out.push(id);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/** 分享版实时检索：走 EPO OPS（浏览器直连），返回与 /api/search 相同结构 */
+async function opsSearch(topic, limit) {
+  limit = limit || 6;
+  const creds = getOpsCreds();
+  if (!creds) throw new Error('未配置 EPO OPS 凭证');
+  const token = await opsToken(creds);
+  const terms = opsExpandTerms(topic);
+  const steps = opsCqlSteps(terms);
+  const wantAtLeast = Math.min(3, limit);
+  let nums = [], cqlUsed = '', lastCql = '';
+  for (const cql of steps) {
+    lastCql = cql;
+    const got = await opsProbe(cql, token, limit);
+    if (!got.length) continue;
+    if (!nums.length) { nums = got; cqlUsed = cql; }
+    if (got.length >= wantAtLeast) { nums = got; cqlUsed = cql; break; }
+  }
+  if (!nums.length) throw new Error('EPO OPS 无匹配结果（' + lastCql.slice(0, 70) + '）');
+  const patents = [];
+  const queue = nums.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const num = queue.shift();
+      const epodoc = num.replace(/^([A-Z]{2})(\d+)[A-Z]\d?$/, '$1$2');
+      try {
+        const res = await fetch('https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/' + encodeURIComponent(epodoc) + '/biblio',
+          { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } });
+        if (!res.ok) continue;
+        const bj = await res.json().catch(() => null);
+        if (!bj) continue;
+        const p = parseOpsBiblio(bj, num);
+        if (!p) continue;
+        p.links = localPatentLinks(num, p.title, p.assignee, p.appNo);
+        p.source = 'EPO OPS';
+        patents.push(p);
+      } catch (e) { /* 单件失败忽略 */ }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (!patents.length) throw new Error('OPS 命中 ' + nums.length + ' 条但题录全部获取失败');
+  const order = new Map(nums.map((n, i) => [n, i]));
+  patents.sort((a, b) => (order.get(a.number) || 0) - (order.get(b.number) || 0));
+  return {
+    ok: true, query: topic, total: nums.length, patents: patents, matchedCount: patents.length,
+    source: 'EPO Open Patent Services（实时 · 浏览器直连）', live: true,
+    attempts: [{ name: 'EPO Open Patent Services（实时联网）', ok: true, count: patents.length }],
+    opsQuery: cqlUsed, fetchedAt: new Date().toISOString()
+  };
+}
+
 async function localSearch(query, domainId, limit) {
   const seed = await loadLocalSeed();
   if (!seed) return { ok: false, error: '内置情报库加载失败（可能是本地直接双击打开了 html 文件）' };
@@ -1193,18 +1535,59 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
   const { sys, user } = buildPrompt(kind, userContent);
 
   if (!aiOnline || !CFG.apiBase) {
-    // 分享版（静态网页）/代理未启动：检索类任务先用内置情报库给出真实匹配结果，再给规则引擎框架
+    // 分享版（静态网页）/代理未启动：结构类任务给规则引擎框架；检索类先走 EPO OPS 实时（若配了凭证），再退内置情报库
     if (kind === 'search' || kind === 'brief') {
       let ret = null;
-      try { ret = await localSearch(realTopic(userContent), currentDomain, 6); } catch (e) { ret = null; }
+      const topicTry = realTopic(userContent);
+      const opsAttempts = [];
+      let opsTried = false;
+      let opsErr = '';
+      if (kind === 'search' && getOpsCreds() && topicTry) {
+        opsTried = true;
+        try {
+          ret = await opsSearch(topicTry, 6);
+          opsAttempts.push({ name: 'EPO Open Patent Services（实时联网）', ok: true, count: (ret.patents || []).length });
+        } catch (e) {
+          opsErr = (e && e.message) || 'OPS 请求失败';
+          opsAttempts.push({ name: 'EPO Open Patent Services（实时联网）', ok: false, error: opsErr });
+          ret = null;
+        }
+      }
+      if (!ret || !(ret.patents || []).length) {
+        let loc = null;
+        try { loc = await localSearch(topicTry, currentDomain, 6); } catch (e) { loc = null; }
+        if (loc && loc.ok && (loc.patents || []).length) {
+          if (opsTried) {
+            opsAttempts.push({ name: '内置已核验专利库', ok: true, count: loc.patents.length });
+            loc.attempts = opsAttempts;
+            loc.warning = 'EPO OPS 本次未返回结果' + (opsErr ? '（' + opsErr + '）' : '') + '，已改用内置已核验专利库匹配。';
+          }
+          ret = loc;
+        } else if (ret) {
+          // OPS 有响应但 0 条 + 内置库也没命中：如实显示 0 件
+          if (loc && loc.ok) opsAttempts.push({ name: '内置已核验专利库', ok: true, count: 0 });
+          ret.attempts = opsAttempts;
+          ret.emptyReason = 'library_no_match';
+          ret.libraryTotal = loc ? loc.libraryTotal : ret.libraryTotal;
+        } else if (opsTried) {
+          if (loc && loc.ok) opsAttempts.push({ name: '内置已核验专利库', ok: true, count: 0 });
+          ret = { ok: true, query: topicTry, patents: [], total: 0, matchedCount: 0, emptyReason: 'library_no_match',
+            libraryTotal: loc ? loc.libraryTotal : undefined, source: 'EPO OPS + 内置已核验专利库',
+            attempts: opsAttempts, warning: '实时接口与内置专利库均未找到匹配项。' };
+        } else if (loc && loc.ok) {
+          ret = loc;
+        }
+      }
       if (ret && ret.ok) {
         const n = (ret.patents || []).length;
         const tip =
           '<div class="notice" style="margin:16px 0"><span class="ni">i</span><div>' +
           '<b>当前是分享版（纯静态网页，没有模型）</b>：' +
-          (n
-            ? '已用内置已核验专利库匹配到 ' + n + ' 件与本次检索主题相关的专利，专利号可点击核验，检索结果随关键词变化。'
-            : '内置已核验专利库（共 ' + (ret.libraryTotal || 0) + ' 件）中<b>没有</b>与本次检索主题匹配的专利，所以这里如实显示 0 件，不用其它专利凑数。') +
+          (ret.live
+            ? '已通过 EPO OPS <b>实时联网检索</b>到 ' + n + ' 件与本次检索主题相关的专利（浏览器直连，未经过本平台服务器），专利号可点击核验。'
+            : (n
+              ? '已用内置已核验专利库匹配到 ' + n + ' 件与本次检索主题相关的专利，专利号可点击核验，检索结果随关键词变化。'
+              : '内置已核验专利库（共 ' + (ret.libraryTotal || 0) + ' 件）中<b>没有</b>与本次检索主题匹配的专利，所以这里如实显示 0 件，不用其它专利凑数。')) +
           '下方只给结构化分析框架，不含模型撰写的正文。<br>' +
           '想要完整分析与生成：点右上角「⚙ 设置」，填入你自己的 OpenAI 兼容接口地址即可；' +
           '或在本机运行 <code>server/start.bat</code> 后用本地模型/代理。<br>' +
@@ -1214,11 +1597,14 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
         const text = ruleEngine(kind, userContent);
         cache[resultId] = text;
         result.innerHTML = renderRetrieval(ret) + tip + mdRender(text);
-        meta.textContent = n
-          ? ('分享版 · 内置情报库匹配 ' + n + ' 件（未调用模型）')
-          : '分享版 · 内置情报库无匹配 0 件（未调用模型）';
-        toast(n ? ('已匹配到 ' + n + ' 件真实专利；填接口后可生成正文')
-                : '内置情报库未找到匹配专利，本次检索结果为 0 件');
+        meta.textContent = ret.live
+          ? ('分享版 · EPO OPS 实时检索 ' + n + ' 件（未调用模型）')
+          : (n
+            ? ('分享版 · 内置情报库匹配 ' + n + ' 件（未调用模型）')
+            : '分享版 · 内置情报库无匹配 0 件（未调用模型）');
+        toast(n ? (ret.live ? ('EPO OPS 实时检索到 ' + n + ' 件真实专利；填接口后可生成正文')
+                            : ('已匹配到 ' + n + ' 件真实专利；填接口后可生成正文'))
+                : '未检索到匹配专利，本次检索结果为 0 件');
         btn.disabled = false; btn.innerHTML = original;
         return;
       }
@@ -1534,6 +1920,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('domainLabel').textContent = CFG.domains[currentDomain].label;
   const savedApi = loadApiBase();
   document.getElementById('apiBaseInput').value = savedApi;
+  const _oc = getOpsCreds();
+  if (_oc) {
+    const _k = document.getElementById('opsKeyInput'), _s = document.getElementById('opsSecretInput');
+    if (_k) _k.value = _oc.key;
+    if (_s) _s.value = _oc.secret;
+  }
+  updateOpsBadge();
   updateApiStatus();
   detectAI();
   loadBriefArchive();

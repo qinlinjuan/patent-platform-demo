@@ -555,7 +555,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <!-- ============ SETTINGS ============ -->
 <div class="view" id="view-settings">
   <div class="sec-h"><span class="no">⚙</span><h2>AI 接口设置</h2></div>
-  <p class="sec-sub">本平台为纯前端网站，AI 能力由后端接口提供。填写公司 AI 代理服务地址后即可启用三大工具。设置仅保存在当前浏览器，不会上传。</p>
+  <p class="sec-sub">本平台为纯前端网站，AI 能力由后端接口提供。填写公司 AI 代理服务地址后即可启用三大工具；如需分享版也能实时联网检索专利，可在下方填入 EPO OPS 凭证。所有设置仅保存在当前浏览器，不会上传。</p>
   <div class="panel">
     <div class="panel-h"><h3>◈ 后端接口配置</h3><span class="badge" id="apiStatusBadge">检测中…</span></div>
     <div class="notice" id="proxyHint" style="margin-bottom:18px">
@@ -582,6 +582,27 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="notice">
     <span class="ni">ⓘ</span>
     <div><b>关于部署：</b>本网站为静态前端，可直接用 GitHub Pages 分享。四大 AI 工具需要后端接口支持——请使用公司已批准的 AI 服务，或由 IT 部门按上述约定提供接口。<b>未配置接口时，点击按钮会调用本地规则引擎，生成可直接使用的检索式与结构框架（未知字段明确标注、不编造数据），不会调用任何外部服务。</b>网站本身不含任何密钥。</div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <div class="panel-h"><h3>◈ EPO OPS 实时检索（可选）</h3><span class="badge" id="opsStatusBadge">未配置 · 用内置库</span></div>
+    <p class="sec-sub" style="margin-bottom:14px">填入 EPO 开放专利服务的 Consumer Key / Secret 后，<b>分享版也能实时联网检索全球专利</b>（中华人民共和国、美国、欧洲、WO、日本、韩国等 100+ 专利局题录与摘要）。请求由浏览器直接发往 <code>ops.epo.org</code>，凭证只保存在您当前浏览器，不会写入网页源码或上传到任何服务器。未配置时使用内置 100 件已核验专利库。</p>
+    <div class="field">
+      <label>Consumer Key</label>
+      <input id="opsKeyInput" placeholder="EPO OPS 应用详情页的 Consumer Key" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Consumer Secret</label>
+      <input id="opsSecretInput" type="password" placeholder="EPO OPS 应用详情页的 Consumer Secret Key" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="saveOpsCreds()">保存并测试</button>
+      <button class="btn btn-ghost" onclick="clearOpsCreds()">清除</button>
+    </div>
+    <p style="font-size:12px;color:var(--ink-3);line-height:1.9;margin-top:4px">
+      还没有凭证？到 <a href="https://developers.epo.org" target="_blank" rel="noopener">developers.epo.org</a> 免费注册 → 登录 → <b>My Apps → Add a new App</b>（Product 选 OPS）→ 应用详情页 <b>Keys</b> 里复制 Consumer Key / Consumer Secret Key。<br>
+      说明：OPS 的标题与摘要全文索引以英文为主，中文检索词会自动翻成英文等价词（如 他克莫司→tacrolimus、血药浓度→blood concentration / therapeutic drug monitoring）；仅返回题录与摘要，权利要求全文与法律状态仍需点卡片链接核验。
+    </p>
   </div>
 </div>
 
