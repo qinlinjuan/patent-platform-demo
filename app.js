@@ -274,10 +274,16 @@ function extractTopic(src) {
   if (!t) {
     t = String(src || '').split('\n').map(function (x) { return x.trim(); })
       .filter(function (x) {
-        return x.length > 3 && !/^(简报类型|时间范围|领域密度|答复需求|专利类型|输出范围|申请号|领域|用户输入摘要|技术方案与想法|实验数据|审查意见通知书|本申请权利要求|请从专利)/.test(x);
+        return x.length > 3 && !/^(简报类型|时间范围|关注方向|领域密度|答复需求|专利类型|输出范围|申请号|领域|用户输入摘要|技术方案与想法|实验数据|审查意见通知书|本申请权利要求|请从专利|请输出|请按|分析目标)/.test(x);
       })[0] || '';
   }
   return String(t).slice(0, 120) || '（用户未提供明确主题）';
+}
+/** 取"真正可用"的检索主题：占位说明（未指定/未提供/未填写）一律视为没有主题 */
+function realTopic(src) {
+  const t = extractTopic(src);
+  if (!t || /未提供|未指定|未填写|未给出/.test(t)) return '';
+  return t;
 }
 
 function detectOAItems(text) {
@@ -948,17 +954,24 @@ function cnBigrams(s) {
 }
 
 /** 与 server/patent-search.js 的 searchSeed 保持一致的打分规则 */
+const MATCH_THRESHOLD = 8;
+
+/**
+ * 内置情报库检索（分享版/离线用）。
+ * 只返回真正命中的专利（score >= MATCH_THRESHOLD）；命中为 0 就返回空数组，
+ * 由 renderRetrieval 显示空状态，绝不用同领域专利凑满 6 条。
+ */
 async function localSearch(query, domainId, limit) {
   const seed = await loadLocalSeed();
   if (!seed) return { ok: false, error: '内置情报库加载失败（可能是本地直接双击打开了 html 文件）' };
   const d = seed.domains[domainId] || seed.domains['ivd-tdm'];
   if (!d || !d.queries) return { ok: false, error: '情报库中没有该领域数据' };
 
-  const ql = String(query || '').toLowerCase();
-  const hitKeys = new Set(Object.keys(d.queries).filter(k => {
+  const ql = String(query || '').trim().toLowerCase();
+  const hitKeys = new Set(ql.length >= 2 ? Object.keys(d.queries).filter(k => {
     const kl = k.toLowerCase();
     return ql.includes(kl) || kl.includes(ql);
-  }));
+  }) : []);
 
   const seen = new Set();
   const all = [];
@@ -970,7 +983,7 @@ async function localSearch(query, domainId, limit) {
       let score = 0;
       if (ql && text.includes(ql)) score += 15;
       let bgHit = 0;
-      for (const bg of cnBigrams(ql)) if (text.includes(bg)) bgHit++;
+      for (const bg of cnBigrams(ql)) if (bg.length === 2 && text.includes(bg)) bgHit++;
       score += bgHit * 4;
       if (hitKeys.has(key)) score += 8;
       all.push(Object.assign({}, p, { links: localPatentLinks(p.number, p.title, p.assignee, p.appNo), score }));
@@ -979,13 +992,16 @@ async function localSearch(query, domainId, limit) {
   if (!all.length) return { ok: false, error: '情报库为空' };
 
   all.sort((a, b) => b.score - a.score);
-  const picked = all.slice(0, limit || 6);
+  const matched = all.filter(x => x.score >= MATCH_THRESHOLD);
+  const picked = matched.slice(0, limit || 6);
   return {
     ok: true,
     query: query,
-    total: all.length,
+    total: matched.length,
     patents: picked,
-    matchedCount: picked.filter(x => x.score >= 8).length,
+    matchedCount: picked.length,
+    libraryTotal: all.length,
+    emptyReason: picked.length ? undefined : (ql ? 'library_no_match' : 'no_topic'),
     source: '内置情报库（分享版静态数据 · ' + String(seed.fetchedAt || '').slice(0, 10) + '）',
     fetchedAt: seed.fetchedAt,
     fromSeed: true,
@@ -1004,15 +1020,15 @@ function renderPatentCards(ret) {
       .filter(Boolean).join(' · ');
     const assignee = p.assignee && p.assignee !== '（公开页未披露）' ? p.assignee : '';
     const metaLine = [assignee, p.appNo ? '申请号 ' + p.appNo : '', dates].filter(Boolean).join(' · ');
-    const weak = ret.fromSeed && typeof p.score === 'number' && p.score < 8;
     const unverified = p.verified === false;
 
-    return '<div class="patent-card' + (weak ? ' weak' : '') + '">' +
+    return '<div class="patent-card">' +
       '<div class="pc-top">' +
         '<span class="pc-idx">' + (i + 1) + '</span>' +
         (main ? '<a class="pc-num" href="' + esc(main.url) + '" target="_blank" rel="noopener" title="在' + esc(main.label) + '查看">' + esc(num) + ' ↗</a>'
               : '<span class="pc-num">' + esc(num) + '</span>') +
-        (weak ? '<span class="pc-tag">同领域</span>' : '') +
+        (typeof p.score === 'number' && p.score > 0
+          ? '<span class="pc-tag" style="background:var(--surface-soft);color:var(--ink-3);margin-left:0" title="与本次检索词的匹配度分数">匹配度 ' + esc(String(p.score)) + '</span>' : '') +
         (unverified
           ? '<span class="pc-tag" style="background:var(--amber-soft);color:var(--amber)" title="' +
             esc(p.verifiedNote || '号码与题录来自公开网页，未做二次核验') + '">待核验</span>'
@@ -1034,34 +1050,72 @@ function renderPatentCards(ret) {
 }
 
 function renderRetrieval(ret) {
-  if (!ret || !ret.ok || !ret.patents || !ret.patents.length) {
-    if (ret && !ret.ok) {
-      return '<div class="notice" style="margin-bottom:16px"><span class="ni">!</span><div><b>本次未取到真实专利</b><br>' +
-        esc(ret.error || '检索源暂时不可用') + '<br><span style="color:var(--ink-3)">可稍后重试；下方分析基于领域知识，请以官方库核实为准。</span></div></div>';
-    }
-    return '';
+  if (!ret) return '';
+  const q = String(ret.query || '').trim();
+  const qShort = q.length > 14 ? q.slice(0, 14) + '…' : q;
+  const sipaBtn = (label, mt) => q
+    ? '<a class="btn sm ghost" style="margin-left:auto' + (mt ? ';' + mt : '') + '" target="_blank" rel="noopener" href="' +
+      esc(sipaUrl(q)) + '">' + esc(label) + '</a>'
+    : '';
+
+  // ① 检索失败：明确是"没检索成功"，不是"没有专利"
+  if (!ret.ok) {
+    return '<div class="notice" style="margin-bottom:16px;border-color:var(--red)"><span class="ni" style="background:var(--red-soft);color:var(--red)">!</span><div>' +
+      '<b>检索失败，本次没有取到任何专利数据</b><br>' + esc(ret.error || '检索源暂时不可用') +
+      '<br><span style="color:var(--ink-3)">这不代表该主题没有专利，只代表这次检索没跑通。可稍后重试，或直接到上海市专利平台检索。' +
+      '下面若出现分析正文，仅基于领域知识，不是本次检索的真实结果。</span>' +
+      (q ? '<div style="margin-top:8px"><a class="btn sm ghost" target="_blank" rel="noopener" href="' + esc(sipaUrl(q)) +
+        '">到上海市专利平台检索「' + esc(qShort) + '」→</a></div>' : '') +
+      '</div></div>';
   }
+
+  const list = Array.isArray(ret.patents) ? ret.patents : [];
+  const srcName = ret.live ? (ret.source || '实时联网检索')
+    : (ret.fromSeed ? '内置已核验专利库' : (ret.source || '检索源'));
+
+  // ② 空状态：命中 0 件就只显示 0 件，不用同领域专利顶替
+  if (!list.length) {
+    const noTopic = ret.emptyReason === 'no_topic' || ret.emptyReason === 'empty_query';
+    const libTxt = (ret.fromSeed && ret.libraryTotal) ? '（库内共 ' + ret.libraryTotal + ' 件已核验专利）' : '';
+    return '<div class="retrieval-bar empty"><span class="rb-dot"></span><b>检索完成</b>' +
+        '<span class="rb-sep">·</span>0 件<span class="rb-sep">·</span>无匹配结果</div>' +
+      '<div class="patent-section"><div class="ps-head">检索到的真实专利' +
+        sipaBtn('到上海市专利平台检索「' + (qShort || '本主题') + '」→') + '</div>' +
+      '<div class="empty-state no-hit"><span class="em">⌕</span>' +
+        '<b style="color:var(--ink);font-weight:650">' +
+          (noTopic ? '本次输入里没有可用的检索主题' : '未找到与「' + esc(qShort) + '」匹配的专利') +
+        '</b>' +
+        '<div style="margin-top:10px;line-height:1.8">' +
+          (noTopic
+            ? '只填写了简报类型/时间范围等内容，没有填具体主题或关注方向，因此没有执行专利检索。<br>填写具体主题（例如「他克莫司血药浓度检测」）后再试。'
+            : '检索源：' + esc(srcName) + esc(libTxt) + '。<br>系统不会拿其它专利凑条数：命中 0 件就显示 0 件。' +
+              '<br>建议换一个关键词再试（如「他克莫司」「免疫抑制剂」「化学发光」「质谱」「微流控」「异种移植」「基因编辑猪」），' +
+              '或点上方按钮到上海市专利平台用检索式检索。') +
+        '</div>' +
+      '</div></div>' +
+      (ret.warning ? '<details class="warn-box"><summary>检索说明</summary><div>' + esc(ret.warning) + '</div></details>' : '');
+  }
+
+  // ③ 有结果
   let tag, tone;
   if (ret.live) { tag = '实时联网检索 · ' + (ret.source || ''); tone = 'ok'; }
-  else if (ret.fromSeed) { tag = '情报库真实专利 · 数据日期 ' + String(ret.fetchedAt || '').slice(0, 10); tone = 'seed'; }
+  else if (ret.fromSeed) { tag = '内置已核验专利库 · 数据日期 ' + String(ret.fetchedAt || '').slice(0, 10); tone = 'seed'; }
   else { tag = '联网检索缓存 · ' + (ret.source || ''); tone = 'ok'; }
 
-  const relTxt = (ret.matchedCount === 0)
-    ? '未找到与主题直接匹配的专利，以下为同领域真实专利'
-    : (ret.matchedCount + ' 件与检索主题直接相关');
+  const matched = typeof ret.matchedCount === 'number' ? ret.matchedCount : list.length;
+  const relTxt = matched >= list.length
+    ? '全部与检索主题直接匹配'
+    : matched + ' 件直接匹配 · ' + (list.length - matched) + ' 件同领域参考';
 
   let html = '<div class="retrieval-bar ' + tone + '">' +
     '<span class="rb-dot"></span><b>' + esc(tag) + '</b>' +
-    '<span class="rb-sep">·</span>' + ret.patents.length + ' 件' +
+    '<span class="rb-sep">·</span>' + list.length + ' 件' +
     '<span class="rb-sep">·</span>' + esc(relTxt) + '</div>';
 
   html += '<div class="patent-section">' +
     '<div class="ps-head">检索到的真实专利' +
-      '<span class="ps-hint">全部条目已逐条联网核验（号码 / 申请号 / 官方题名 / 申请人 / 公开日）；鼠标悬停「已核验」可看核验依据。「上海平台」是政府公益检索入口，检索式已自动填好；「Eureka」「万方」为可直接打开的题录页</span>' +
-      (ret.query
-        ? '<a class="btn sm ghost" style="margin-left:auto" target="_blank" rel="noopener" ' +
-          'href="' + esc(sipaUrl(ret.query)) + '">在上海市专利平台检索「' + esc(String(ret.query).slice(0, 14)) + '」→</a>'
-        : '') +
+      '<span class="ps-hint">每件均按本次检索词动态匹配（匹配度可见卡片右上角）；「已核验」表示号码/申请号/官方题名/申请人/公开日已逐条联网核实，悬停可看核验依据。「上海平台」是政府公益检索入口，检索式已自动填好；「Eureka」「万方」为可直接打开的题录页</span>' +
+      sipaBtn('在上海市专利平台检索「' + qShort + '」→') +
     '</div>' +
     renderPatentCards(ret) + '</div>';
 
@@ -1079,33 +1133,47 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
   const box = document.getElementById(boxId || (resultId + 'Box'));
   const original = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span> 生成中…';
-  result.innerHTML = '<div class="skeleton"><div class="sk-line w60"></div><div class="sk-line w90"></div><div class="sk-line w75"></div></div>';
-  meta.textContent = '准备中…';
+  btn.innerHTML = '<span class="spin"></span> ' + ({ search: '检索中…', draft: '撰写中…', oa: '分析中…', brief: '生成中…' }[kind] || '生成中…');
+  const loadHint = {
+    search: '正在解析检索主题并检索真实专利（实时源不可用时改用内置已核验专利库，无匹配会如实显示 0 件）…',
+    draft: '正在检索相关真实专利并撰写初稿（通常 20-60 秒）…',
+    oa: '正在分析审查意见并起草答复…',
+    brief: '正在检索领域动态并生成简报…'
+  }[kind] || '正在处理…';
+  result.innerHTML = '<div class="skeleton"><div class="loading" style="margin-bottom:14px"><span class="spin"></span>' + esc(loadHint) + '</div>' +
+    '<div class="sk-line w60"></div><div class="sk-line w90"></div><div class="sk-line w75"></div></div>';
+  meta.textContent = kind === 'search' ? '正在检索…' : '准备中…';
   if (box && box.scrollIntoView) setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 
   const { sys, user } = buildPrompt(kind, userContent);
 
   if (!aiOnline || !CFG.apiBase) {
-    // 分享版（静态网页）：检索类任务先用内置情报库给出真实专利，而不是直接报错
+    // 分享版（静态网页）/代理未启动：检索类任务先用内置情报库给出真实匹配结果，再给规则引擎框架
     if (kind === 'search' || kind === 'brief') {
       let ret = null;
-      try { ret = await localSearch(extractTopic(userContent), currentDomain, 6); } catch (e) { ret = null; }
-      if (ret && ret.ok && ret.patents.length) {
+      try { ret = await localSearch(realTopic(userContent), currentDomain, 6); } catch (e) { ret = null; }
+      if (ret && ret.ok) {
+        const n = (ret.patents || []).length;
         const tip =
           '<div class="notice" style="margin:16px 0"><span class="ni">i</span><div>' +
-          '<b>当前是分享版（纯静态网页，没有模型）</b>：已从内置真实专利情报库检索到 ' +
-          ret.patents.length + ' 件专利，专利号可点击核验。下方只给结构化分析框架，不含模型撰写的正文。<br>' +
+          '<b>当前是分享版（纯静态网页，没有模型）</b>：' +
+          (n
+            ? '已用内置已核验专利库匹配到 ' + n + ' 件与本次检索主题相关的专利，专利号可点击核验，检索结果随关键词变化。'
+            : '内置已核验专利库（共 ' + (ret.libraryTotal || 0) + ' 件）中<b>没有</b>与本次检索主题匹配的专利，所以这里如实显示 0 件，不用其它专利凑数。') +
+          '下方只给结构化分析框架，不含模型撰写的正文。<br>' +
           '想要完整分析与生成：点右上角「⚙ 设置」，填入你自己的 OpenAI 兼容接口地址即可；' +
-          '或在本机运行 <code>server/start.bat</code> 后用本地模型。<br>' +
+          '或在本机运行 <code>server/start.bat</code> 后用本地模型/代理。<br>' +
           '<span style="color:var(--ink-3)">情报库数据日期：' + String(ret.fetchedAt || '').slice(0, 10) +
           '，为公开网页检索所得真实专利，未做官方法律状态核验。</span>' +
           '</div></div>';
         const text = ruleEngine(kind, userContent);
         cache[resultId] = text;
         result.innerHTML = renderRetrieval(ret) + tip + mdRender(text);
-        meta.textContent = '分享版 · 内置情报库 ' + ret.patents.length + ' 件（未调用模型）';
-        toast('已用内置情报库检索到 ' + ret.patents.length + ' 件真实专利；填接口后可生成正文');
+        meta.textContent = n
+          ? ('分享版 · 内置情报库匹配 ' + n + ' 件（未调用模型）')
+          : '分享版 · 内置情报库无匹配 0 件（未调用模型）';
+        toast(n ? ('已匹配到 ' + n + ' 件真实专利；填接口后可生成正文')
+                : '内置情报库未找到匹配专利，本次检索结果为 0 件');
         btn.disabled = false; btn.innerHTML = original;
         return;
       }
@@ -1136,6 +1204,9 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
 
   const streamUrl = CFG.apiBase.replace(/\/api\/patent-ai\/?$/, '/api/stream');
   const t0 = Date.now();
+  let head = '';          // 检索结果区（流式过程中先渲染，失败时也保留）
+  let ret = null;         // 最近一次检索结果，供 catch / 收尾使用
+  let retSeen = false;
   try {
     const res = await fetch(streamUrl, {
       method: 'POST',
@@ -1158,7 +1229,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
 
     const reader = res.body.getReader();
     const dec = new TextDecoder('utf-8');
-    let buf = '', text = '', ret = null, head = '', finalMeta = null;
+    let buf = '', text = '', finalMeta = null;
     let renderPending = false;
 
     const paint = (streaming) => {
@@ -1184,10 +1255,13 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
       if (name === 'stage') {
         meta.textContent = obj.msg || '';
       } else if (name === 'patents') {
-        ret = obj;
+        ret = obj; retSeen = true;
         head = renderRetrieval(obj);
         paint(true);
-        meta.textContent = '已取到 ' + (obj.patents ? obj.patents.length : 0) + ' 件真实专利，模型生成中…';
+        const cnt = obj && obj.patents ? obj.patents.length : 0;
+        meta.textContent = cnt
+          ? ('已检索到 ' + cnt + ' 件真实专利，模型生成中…')
+          : '未检索到匹配专利（0 件），模型生成中…';
       } else if (name === 'first') {
         meta.textContent = '已开始输出（首字 ' + (obj.ms / 1000).toFixed(1) + 's）';
       } else if (name === 'delta') {
@@ -1197,6 +1271,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
         meta.textContent = '生成中 · ' + text.length + ' 字 · ' + sec + 's';
       } else if (name === 'done') {
         finalMeta = obj;
+        if (obj && obj.ok === false && obj.error) throw new Error(obj.error);
       } else if (name === 'error') {
         throw new Error(obj.error);
       }
@@ -1235,6 +1310,12 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
       result.innerHTML = head + body + renderFigures(figs);
     };
     finalPaint();
+    if (finalMeta && finalMeta.truncated) {
+      result.insertAdjacentHTML('beforeend',
+        '<div class="notice" style="margin-top:14px"><span class="ni">!</span><div>' +
+        '<b>输出达到长度上限，正文被截断</b>：本次模型输出 ' + (finalMeta.chars || 0) +
+        ' 字后以长度上限结束。可点「重新生成」再跑一次，或把任务拆成「仅输出权利要求」等更小的范围。</div></div>');
+    }
     if (kind === 'draft' && !figs.length) {
       result.insertAdjacentHTML('beforeend',
         '<div class="fig-section" id="figFallback"><div class="fs-head">附图</div>' +
@@ -1245,17 +1326,27 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
         '</div></div></div>');
     }
 
+    // 检索来源说明：区分"实时 / 情报库 / 缓存 / 0 件"
     const srcTxt = (ret && ret.ok)
-      ? (ret.live ? '实时检索' : (ret.fromSeed ? '情报库检索' : '缓存检索'))
-      : '无检索结果';
+      ? (ret.patents && ret.patents.length
+          ? (ret.live ? '实时检索' : (ret.fromSeed ? '情报库检索' : '缓存检索')) + ' ' + ret.patents.length + ' 件'
+          : '检索 0 件（无匹配）')
+      : '未取到检索结果';
     const secs = ((finalMeta && finalMeta.elapsedMs ? finalMeta.elapsedMs : (Date.now() - t0)) / 1000).toFixed(1);
     meta.textContent = CFG.domains[currentDomain].label + ' · ' + srcTxt +
-      (ret && ret.patents ? ' ' + ret.patents.length + ' 件' : '') +
       (finalMeta && finalMeta.model ? ' · ' + finalMeta.model : '') + ' · 用时 ' + secs + 's';
   } catch (e) {
-    result.innerHTML = '<div class="notice"><span class="ni">!</span><div><b>调用失败</b><br>' + esc(e.message) +
-      '<br><span style="color:var(--ink-3)">请检查 server/config.json 的接口地址与模型；模型推理较慢时请耐心等待。</span></div></div>';
-    meta.textContent = '';
+    const failTitle = { search: '检索/分析失败', draft: '初稿生成失败', oa: '答复生成失败', brief: '简报生成失败' }[kind] || '调用失败';
+    const failHtml = '<div class="notice" style="border-color:var(--red);margin-top:14px"><span class="ni" style="background:var(--red-soft);color:var(--red)">!</span><div>' +
+      '<b>' + failTitle + '</b><br>' + esc(e.message) +
+      '<br><span style="color:var(--ink-3)">' +
+      (kind === 'search'
+        ? (retSeen ? '专利检索这一步已完成（见上方结果），失败的是后续分析。' : '本次没有取到检索结果，也没有生成分析正文。')
+        : '') +
+      '请检查 server/config.json 的接口地址与模型；模型推理较慢时请耐心等待。</span></div></div>';
+    // 检索结果已渲染时保留，不因后续生成失败而把真实专利一起抹掉
+    result.innerHTML = head + failHtml;
+    meta.textContent = '失败' + (ret && ret.patents ? ' · 已检索 ' + ret.patents.length + ' 件' : '');
   } finally {
     btn.disabled = false;
     btn.innerHTML = original;

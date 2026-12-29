@@ -133,6 +133,7 @@ main{padding:36px 0 70px}
 .retrieval-bar{background:var(--green-soft);color:var(--green);border:1px solid var(--green);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:14px}
 .retrieval-bar.ok{background:var(--green-soft);color:var(--green);border-color:var(--green)}
 .retrieval-bar.seed{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.retrieval-bar.empty{background:var(--surface-soft);color:var(--ink-2);border-color:var(--line-2)}
 .retrieval-warn{font-weight:400;color:var(--ink-3);font-size:11px}
 #offlineBanner{background:var(--red-soft);border-bottom:1px solid var(--red)}
 .ob-inner{max-width:1200px;margin:0 auto;padding:9px 24px;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--red);flex-wrap:wrap;justify-content:center}
@@ -150,6 +151,9 @@ a.patent-no:hover{text-decoration:underline}
 .patent-meta{font-size:11px;color:var(--ink-3);margin-top:2px}
 .empty-state{color:var(--ink-3);text-align:center;padding:44px 20px;font-size:13px}
 .empty-state .em{font-size:30px;display:block;margin-bottom:10px;opacity:.5}
+.empty-state.no-hit{text-align:left;max-width:660px;margin:0 auto;padding:26px 24px;border:1px dashed var(--line-2);border-radius:12px;background:var(--surface-soft);color:var(--ink-2);font-size:13px}
+.empty-state.no-hit .em{display:block;font-size:26px;text-align:center;margin-bottom:8px;opacity:.45}
+.empty-state.no-hit b{display:block;text-align:center;font-size:14px;margin-bottom:2px}
 .loading{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:13px}
 .spin{width:16px;height:16px;border:2px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -351,7 +355,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <!-- ============ SEARCH ============ -->
 <div class="view" id="view-search">
   <div class="sec-h"><span class="no">01</span><h2>专利检索与分析</h2></div>
-  <p class="sec-sub">生成结构化检索策略与现有技术分析，辅助识别创新切入点。</p>
+  <p class="sec-sub">生成结构化检索策略与现有技术分析，辅助识别创新切入点。检索结果按您输入的检索词动态匹配（换关键词结果就变），每件专利附可直接打开的核验入口；没有匹配就如实显示 0 件，不会用其它专利凑数。</p>
   <div class="panel">
     <div class="panel-h"><h3>◈ 检索任务配置</h3><span class="badge" id="searchDomainBadge">IVD/TDM</span></div>
     <div class="field">
