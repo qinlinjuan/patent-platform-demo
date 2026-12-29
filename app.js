@@ -953,6 +953,21 @@ function cnBigrams(s) {
   return out;
 }
 
+/** 查询同义词扩展（与 server/patent-search.js 的 expandQuery 保持一致） */
+const QUERY_ALIASES = [
+  [/\btdm\b|治疗药物监测|药物浓度监测|血药浓度监测/i, '血药浓度 治疗药物监测'],
+  [/lc[-\s]?ms\/?ms?|液质联用|液相色谱质谱|串联质谱/i, '质谱 LC-MS'],
+  [/\bpcr\b|qpcr|聚合酶链|等温扩增/i, '核酸扩增 PCR'],
+  [/\belisa\b|酶联免疫/i, '免疫 抗原 抗体'],
+  [/\bpoct\b|即时检测|床旁检测/i, 'POCT 免疫层析 快速检测'],
+  [/异种器官|猪[-—]人|猪到人|异种肾|异种心脏/i, '异种移植']
+];
+function expandQuery(q) {
+  let out = String(q || '');
+  for (const [re, add] of QUERY_ALIASES) if (re.test(out)) out += ' ' + add;
+  return out;
+}
+
 /** 与 server/patent-search.js 的 searchSeed 保持一致的打分规则 */
 const MATCH_THRESHOLD = 8;
 
@@ -967,7 +982,7 @@ async function localSearch(query, domainId, limit) {
   const d = seed.domains[domainId] || seed.domains['ivd-tdm'];
   if (!d || !d.queries) return { ok: false, error: '情报库中没有该领域数据' };
 
-  const ql = String(query || '').trim().toLowerCase();
+  const ql = expandQuery(String(query || '').trim()).toLowerCase();
   const hitKeys = new Set(ql.length >= 2 ? Object.keys(d.queries).filter(k => {
     const kl = k.toLowerCase();
     return ql.includes(kl) || kl.includes(ql);
@@ -1049,6 +1064,34 @@ function renderPatentCards(ret) {
   }).join('') + '</div>';
 }
 
+/** 本次检索过程：每个源的成败与原因 */
+function renderAttempts(attempts, open) {
+  if (!Array.isArray(attempts) || !attempts.length) return '';
+  const rows = attempts.map(x =>
+    '<li class="' + (x.ok ? 'att-ok' : 'att-fail') + '">' + (x.ok ? '✓ ' : '✗ ') + esc(x.name) +
+    (x.ok ? '：' + (x.count || 0) + ' 件' : '：' + esc(x.error || '不可用')) + '</li>').join('');
+  return '<details class="warn-box"' + (open ? ' open' : '') + '><summary>本次检索了哪些数据源（' + attempts.length + ' 个）</summary><div>' +
+    '<ul class="attempt-list">' + rows + '</ul>' +
+    '<div style="margin-top:8px;color:var(--ink-3)">说明：Google Patents / Espacenet / PATENTSCOPE / 上海平台这些免费源，服务器直连会被反爬拦截（503 / 202 / 验证码）' +
+    '或需要加密会话，因此无法由后台直接调用（上海平台的查询接口是加密的，且结果存在浏览器本地，只能跳转过去查）。' +
+    '要让检索真正联网，可在 <code>server/config.json</code> 的 <code>searchProviders</code> 填入免费密钥（EPO OPS）或公司专利库接口，' +
+    '配置后上方就会显示“自定义检索接口 / EPO OPS”的结果，详见 <code>数据源与接入说明.md</code>。</div></div></details>';
+}
+
+/** 空结果时给出可直接打开的外部检索入口 */
+function externalSearchLinks(q) {
+  const e = encodeURIComponent(q || '');
+  const links = [];
+  if (q) links.push(['上海市专利平台（检索式已填好）', sipaUrl(q), true]);
+  links.push(['Espacenet（全球，免费）', 'https://worldwide.espacenet.com/patent/search?q=' + e]);
+  links.push(['Google Patents（免费）', 'https://patents.google.com/?q=' + e]);
+  links.push(['WIPO PATENTSCOPE（全球，免费）', 'https://patentscope.wipo.int/search/zh/search.jsf']);
+  if (q) links.push(['万方专利（国内直连）', 'https://s.wanfangdata.com.cn/patent?q=' + e]);
+  return '<div class="ext-links"><span>直接去这些平台检索：</span>' +
+    links.map(l => '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener"' + (l[2] ? ' class="main"' : '') + '>' + esc(l[0]) + ' ↗</a>').join('') +
+    '</div>';
+}
+
 function renderRetrieval(ret) {
   if (!ret) return '';
   const q = String(ret.query || '').trim();
@@ -1090,10 +1133,11 @@ function renderRetrieval(ret) {
             ? '只填写了简报类型/时间范围等内容，没有填具体主题或关注方向，因此没有执行专利检索。<br>填写具体主题（例如「他克莫司血药浓度检测」）后再试。'
             : '检索源：' + esc(srcName) + esc(libTxt) + '。<br>系统不会拿其它专利凑条数：命中 0 件就显示 0 件。' +
               '<br>建议换一个关键词再试（如「他克莫司」「免疫抑制剂」「化学发光」「质谱」「微流控」「异种移植」「基因编辑猪」），' +
-              '或点上方按钮到上海市专利平台用检索式检索。') +
+              '或点上方按钮到上海市专利平台用检索式检索。') + externalSearchLinks(q) +
         '</div>' +
       '</div></div>' +
-      (ret.warning ? '<details class="warn-box"><summary>检索说明</summary><div>' + esc(ret.warning) + '</div></details>' : '');
+      (ret.warning ? '<details class="warn-box"><summary>检索说明</summary><div>' + esc(ret.warning) + '</div></details>' : '') +
+      renderAttempts(ret.attempts, true);
   }
 
   // ③ 有结果
@@ -1122,6 +1166,7 @@ function renderRetrieval(ret) {
   if (ret.warning) {
     html += '<details class="warn-box"><summary>检索说明</summary><div>' + esc(ret.warning) + '</div></details>';
   }
+  html += renderAttempts(ret.attempts, false);
   return html;
 }
 

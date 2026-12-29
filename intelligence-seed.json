@@ -1,6 +1,6 @@
 {
   "_说明": "联网检索种子情报库。全部条目由 WorkBuddy 实时联网检索公开网页（Google Patents / 万方 / 爱企查 / 企查查 / PatSnap Eureka）取得，专利号、名称、申请人、发明人、日期均来自公开页面，未做官方库二次核验。当 Google Patents 实时接口限流（本机 IP 被封禁）时代理自动使用本库，仍属真实专利数据，非占位内容。",
-  "fetchedAt": "2026-12-03T16:40:00+08:00",
+  "fetchedAt": "2026-12-29T20:00:00+08:00",
   "source": "WebSearch 公开网页检索（Google Patents / 万方数据 / 爱企查 / 企查查 / PatSnap Eureka）",
   "domains": {
     "ivd-tdm": {
@@ -191,6 +191,115 @@
             "verified": true,
             "verifiedNote": "申请日 2025-09-11，公布 2025-12-12，实审中；企查查/Google Patents 双源一致",
             "appNo": "202511296523.X"
+          },
+          {
+            "number": "CN114966006B",
+            "title": "一种检测甲型流感病毒抗原的光激化学发光分析方法及其试剂盒",
+            "snippet": "授权",
+            "assignee": "科美诊断技术",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2021-07-29",
+            "appNo": "202110863607.2",
+            "source": "https://eureka.patsnap.com/patent/CN114966006B",
+            "pubNo": "CN114966006B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "化学发光",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN120442243B",
+            "title": "一种改性发光微粒及其制备方法和应用",
+            "snippet": "授权（首次公开 CN120442243A，2025-08-08）",
+            "assignee": "科美博阳诊断技术（上海）、科美诊断技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2024-02-07",
+            "appNo": "202410175830.1",
+            "source": "https://eureka.patsnap.com/patent/CN120442243B",
+            "pubNo": "CN120442243B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "化学发光"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225018250U",
+            "title": "一种搬运穿刺装置及全自动发光免疫血气分析仪",
+            "snippet": "授权（实用新型）",
+            "assignee": "武汉明德生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-12-12",
+            "appNo": "202522641696.2",
+            "source": "https://eureka.patsnap.com/patent/CN225018250U",
+            "pubNo": "CN225018250U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "化学发光"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123195731A",
+            "title": "化学发光分析仪",
+            "snippet": "申请公布（审中）",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-05-30",
+            "appNo": "202510725459.6",
+            "source": "https://eureka.patsnap.com/patent/CN123195731A",
+            "pubNo": "CN123195731A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "化学发光"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123196018A",
+            "title": "PMT 测光装置以及化学发光仪",
+            "snippet": "申请公布（审中）",
+            "assignee": "深圳市亚辉龙生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-30",
+            "appNo": "202611530552.2",
+            "source": "https://eureka.patsnap.com/patent/CN123196018A",
+            "pubNo": "CN123196018A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "化学发光"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN116400074B",
+            "title": "一种CRP检测试剂盒及其应用",
+            "snippet": "授权（发明）",
+            "assignee": "科美博阳诊断技术（上海）有限公司、科美诊断技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2019-12-31",
+            "appNo": "202310605655.0",
+            "source": "https://eureka.patsnap.com/patent/CN116400074B",
+            "pubNo": "CN116400074B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "化学发光"
+            ],
+            "fromReport": true
           }
         ],
         "微流控": [
@@ -236,6 +345,62 @@
             "verified": true,
             "verifiedNote": "申请日 2023-09-12，公布 2025-03-14，实审请求生效 2025-04-01；唐山科技文献平台/Google Patents/Dimensions 三源一致",
             "appNo": "202311176468.1"
+          },
+          {
+            "number": "CN123152546A",
+            "title": "核酸提取装置和核酸检测系统",
+            "snippet": "申请公布（审中）",
+            "assignee": "厦门大学、厦门优迈科医学仪器、厦门万泰凯瑞生物、北京万泰生物药业",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-07-13",
+            "appNo": "202611038815.8",
+            "source": "https://eureka.patsnap.com/patent/CN123152546A",
+            "pubNo": "CN123152546A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "微流控",
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123189301A",
+            "title": "微流控自动化生产设备",
+            "snippet": "申请公布（审中）",
+            "assignee": "深圳市亚辉龙生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-18",
+            "appNo": "202611456942.X",
+            "source": "https://eureka.patsnap.com/patent/CN123189301A",
+            "pubNo": "CN123189301A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "微流控"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225092533U",
+            "title": "一种微流控芯片流动促进装置",
+            "snippet": "促进微流控芯片内微流体加速流动，配套干式生化产品线",
+            "assignee": "基蛋生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-15",
+            "appNo": "202620111414.X",
+            "source": "https://eureka.patsnap.com/patent/CN225092533U",
+            "pubNo": "CN225092533U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "微流控"
+            ],
+            "fromReport": true
           }
         ],
         "质谱": [
@@ -266,9 +431,1545 @@
             "verified": true,
             "verifiedNote": "申请日 2025-03-28，公布 2025-06-20，实审生效 2025-07-08；企查查/Google Patents/Patsnap 三源一致",
             "appNo": "202510379028.9"
+          },
+          {
+            "number": "CN123112217A",
+            "title": "一种人体样本中的依托咪酯类物质的筛查方法",
+            "snippet": "申请公布",
+            "assignee": "广州禾信仪器、广州禾信康源医疗",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-10-13",
+            "appNo": "202611583807.1",
+            "source": "https://eureka.patsnap.com/patent/CN123112217A",
+            "pubNo": "CN123112217A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN120294227B",
+            "title": "色谱信号数据的处理方法、装置、设备、介质及产品",
+            "snippet": "授权",
+            "assignee": "江苏汉邦科技",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-04-02",
+            "appNo": "202510413512.9",
+            "source": "https://eureka.patsnap.com/patent/CN120294227B",
+            "pubNo": "CN120294227B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123112301A",
+            "title": "液相色谱仪的流动相比例控制方法、系统及介质",
+            "snippet": "申请公布（审中）",
+            "assignee": "安徽皖仪科技",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-10-14",
+            "appNo": "202611587759.3",
+            "source": "https://eureka.patsnap.com/patent/CN123112301A",
+            "pubNo": "CN123112301A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123155682A",
+            "title": "一种同时测定水体中 27 种抗生素类化合物的方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "浙江中一检测研究院股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-08-13",
+            "appNo": "202611229742.0",
+            "source": "https://eureka.patsnap.com/patent/CN123155682A",
+            "pubNo": "CN123155682A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN120132808B",
+            "title": "一种多功能磁珠的合成方法及其应用",
+            "snippet": "授权（发明）",
+            "assignee": "郑州安图生物工程股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-03-19",
+            "appNo": "202510325381.9",
+            "source": "https://eureka.patsnap.com/patent/CN120132808B",
+            "pubNo": "CN120132808B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "样本前处理",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123265862A",
+            "title": "基于便携式质谱仪的 POCT 治疗药物检测试剂盒及其应用",
+            "snippet": "申请公布（审中）",
+            "assignee": "上海市精神卫生中心（上海市心理咨询培训中心）、美康生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-06-12",
+            "appNo": "202610847374.X",
+            "source": "https://eureka.patsnap.com/patent/CN123265862A",
+            "pubNo": "CN123265862A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "免疫层析",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123266033A",
+            "title": "一种同步提取血清中四种神经酰胺的样本前处理试剂盒及方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "美康生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-11-13",
+            "appNo": "202611791395.0",
+            "source": "https://eureka.patsnap.com/patent/CN123266033A",
+            "pubNo": "CN123266033A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225086792U",
+            "title": "一种稀释器及液质联用分析系统",
+            "snippet": "驱动部/静止部/转动部配合面圆弧沉槽与沉孔形成圆形轨迹，使 LC-MS 可使用不挥发缓冲盐流动相，兼顾质谱与分离要求；G01N1/38、30/02、30/06、30/72",
+            "assignee": "南通药明康德医药科技有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-11",
+            "appNo": "202522393417.5",
+            "source": "https://eureka.patsnap.com/patent/CN225086792U",
+            "pubNo": "CN225086792U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "样本前处理"
+            ],
+            "fromReport": true
+          }
+        ],
+        "血药浓度": [
+          {
+            "number": "CN123125340A",
+            "title": "抗凝治疗监测的方法与试剂盒（Methods and kits for monitoring anticoagulation therapy）",
+            "snippet": "审中（Pending，PCT 进中国公布）",
+            "assignee": "FIIX DIAGNOSTICS",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-01-29",
+            "appNo": "202580018899.6",
+            "source": "https://eureka.patsnap.com/patent/CN123125340A",
+            "pubNo": "CN123125340A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123112217A",
+            "title": "一种人体样本中的依托咪酯类物质的筛查方法",
+            "snippet": "申请公布",
+            "assignee": "广州禾信仪器、广州禾信康源医疗",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-10-13",
+            "appNo": "202611583807.1",
+            "source": "https://eureka.patsnap.com/patent/CN123112217A",
+            "pubNo": "CN123112217A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN120132808B",
+            "title": "一种多功能磁珠的合成方法及其应用",
+            "snippet": "授权（发明）",
+            "assignee": "郑州安图生物工程股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-03-19",
+            "appNo": "202510325381.9",
+            "source": "https://eureka.patsnap.com/patent/CN120132808B",
+            "pubNo": "CN120132808B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "样本前处理",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123265862A",
+            "title": "基于便携式质谱仪的 POCT 治疗药物检测试剂盒及其应用",
+            "snippet": "申请公布（审中）",
+            "assignee": "上海市精神卫生中心（上海市心理咨询培训中心）、美康生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-06-12",
+            "appNo": "202610847374.X",
+            "source": "https://eureka.patsnap.com/patent/CN123265862A",
+            "pubNo": "CN123265862A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "免疫层析",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123310534A",
+            "title": "内标定量靶核酸的方法",
+            "snippet": "靶标/内标双引物探针体系，设置定量阈值线高于定性阈值线，据两者荧光特性确定初始量；同种试剂下低浓度样本定量准确性提升；C12Q1/6851",
+            "assignee": "圣湘生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202510819566.5",
+            "source": "https://eureka.patsnap.com/patent/CN123310534A",
+            "pubNo": "CN123310534A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "血药浓度",
+              "生物标志物"
+            ],
+            "fromReport": true
+          }
+        ],
+        "生物标志物": [
+          {
+            "number": "CN123132496A",
+            "title": "用于检测靶蛋白的试剂组合物及其应用",
+            "snippet": "申请公布",
+            "assignee": "郑州安图生物工程",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-10-21",
+            "appNo": "202611633719.8",
+            "source": "https://eureka.patsnap.com/patent/CN123132496A",
+            "pubNo": "CN123132496A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123132436A",
+            "title": "从福尔马林固定石蜡包埋组织共提取 RNA 和 DNA 的试剂盒及其使用方法",
+            "snippet": "申请公布",
+            "assignee": "基因科技（上海）",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-08-20",
+            "appNo": "202611266255.1",
+            "source": "https://eureka.patsnap.com/patent/CN123132436A",
+            "pubNo": "CN123132436A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN114966006B",
+            "title": "一种检测甲型流感病毒抗原的光激化学发光分析方法及其试剂盒",
+            "snippet": "授权",
+            "assignee": "科美诊断技术",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2021-07-29",
+            "appNo": "202110863607.2",
+            "source": "https://eureka.patsnap.com/patent/CN114966006B",
+            "pubNo": "CN114966006B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "化学发光",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN122038620B",
+            "title": "呼吸道病原菌对流扩增引物对和探针及多重检测应用",
+            "snippet": "授权",
+            "assignee": "北京英诺特生物技术、华北理工大学附属医院、英诺特（唐山）生物技术",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-04-17",
+            "appNo": "202610509619.8",
+            "source": "https://eureka.patsnap.com/patent/CN122038620B",
+            "pubNo": "CN122038620B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123152546A",
+            "title": "核酸提取装置和核酸检测系统",
+            "snippet": "申请公布（审中）",
+            "assignee": "厦门大学、厦门优迈科医学仪器、厦门万泰凯瑞生物、北京万泰生物药业",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-07-13",
+            "appNo": "202611038815.8",
+            "source": "https://eureka.patsnap.com/patent/CN123152546A",
+            "pubNo": "CN123152546A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "微流控",
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123172652A",
+            "title": "一种基于超声前处理复杂样本获得核酸的方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "江苏康为世纪生物科技股份有限公司、康为医学检验实验室（泰州）有限公司、北京健为医学检验实验室有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-21",
+            "appNo": "202611474183.X",
+            "source": "https://eureka.patsnap.com/patent/CN123172652A",
+            "pubNo": "CN123172652A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123176259A",
+            "title": "一种含磷酸铝佐剂的多糖蛋白结合疫苗中结合蛋白含量的检测方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "玉溪沃森生物技术有限公司、云南沃森生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-15",
+            "appNo": "202611426147.6",
+            "source": "https://eureka.patsnap.com/patent/CN123176259A",
+            "pubNo": "CN123176259A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN116083417B",
+            "title": "一种核酸提取剂及其制备方法",
+            "snippet": "授权（发明）",
+            "assignee": "厦门为正生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2022-12-16",
+            "appNo": "202211620956.2",
+            "source": "https://eureka.patsnap.com/patent/CN116083417B",
+            "pubNo": "CN116083417B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123313657A",
+            "title": "一种用于尿液中真菌多糖抗原前处理试剂盒及应用",
+            "snippet": "R0 囊泡裂解 + R1 沉淀 + R2 苯硼酸-阳离子双共修饰 BSA 共沉淀指示 + R3 复溶，\"疏水吸附+亲和捕获+静电富集\"三重协同，提升尿液抗原检出率；G01N1/40、G01N1/28",
+            "assignee": "丹娜（天津）生物科技、丹娜（湖南）生物科技、丹娜（天津）医学检验",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202611637951.9",
+            "source": "https://eureka.patsnap.com/patent/CN123313657A",
+            "pubNo": "CN123313657A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123310534A",
+            "title": "内标定量靶核酸的方法",
+            "snippet": "靶标/内标双引物探针体系，设置定量阈值线高于定性阈值线，据两者荧光特性确定初始量；同种试剂下低浓度样本定量准确性提升；C12Q1/6851",
+            "assignee": "圣湘生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202510819566.5",
+            "source": "https://eureka.patsnap.com/patent/CN123310534A",
+            "pubNo": "CN123310534A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "血药浓度",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123310177A",
+            "title": "样本分析仪、吸液装置及吸液方法",
+            "snippet": "控制器执行分层吸液，缩短单次下降行程，降低触底堵吸与残液死体积概率，提升核酸提取清洗废液控制精度",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202510823602.5",
+            "source": "https://eureka.patsnap.com/patent/CN123310177A",
+            "pubNo": "CN123310177A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123350080A",
+            "title": "一种眼镜蛇毒抗原检测试纸、试剂盒及制备方法",
+            "snippet": "结合垫与检测线均用抗眼镜蛇毒多克隆抗体，经硫酸铵沉淀+蛋白 G 亲和+NHS 活化亲和纯化至纯度≥70%，质控线包被抗马 IgG，实现现场快速检测；G01N33/558、G01N33/68",
+            "assignee": "上海赛伦生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-25",
+            "appNo": "202611435969.0",
+            "source": "https://eureka.patsnap.com/patent/CN123350080A",
+            "pubNo": "CN123350080A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN115327091B",
+            "title": "一种样本分析装置和方法",
+            "snippet": "提升特定蛋白样本的可检测范围；G01N33/50、33/68、33/74、33/76、33/575、33/543；申请日 2021-05-10",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "2021-05-10",
+            "publicationDate": "2026-12-25",
+            "appNo": "202110507628.0",
+            "source": "https://eureka.patsnap.com/patent/CN115327091B",
+            "pubNo": "CN115327091B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          }
+        ],
+        "核酸扩增": [
+          {
+            "number": "CN123142688A",
+            "title": "母源细胞污染比例估算模型的构建方法及估算方法",
+            "snippet": "申请公布",
+            "assignee": "广州凯普医学检验所、广州凯普医学检验发展、广东凯普生物",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-08-27",
+            "appNo": "202611314536.X",
+            "source": "https://eureka.patsnap.com/patent/CN123142688A",
+            "pubNo": "CN123142688A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN122038620B",
+            "title": "呼吸道病原菌对流扩增引物对和探针及多重检测应用",
+            "snippet": "授权",
+            "assignee": "北京英诺特生物技术、华北理工大学附属医院、英诺特（唐山）生物技术",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-04-17",
+            "appNo": "202610509619.8",
+            "source": "https://eureka.patsnap.com/patent/CN122038620B",
+            "pubNo": "CN122038620B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225013447U",
+            "title": "一种生物样本处理仪器",
+            "snippet": "授权（实用新型）",
+            "assignee": "深圳华大智造科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-10-11",
+            "appNo": "202522147573.3",
+            "source": "https://eureka.patsnap.com/patent/CN225013447U",
+            "pubNo": "CN225013447U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225011949U",
+            "title": "一种耗材储料仓及耗材储存装置",
+            "snippet": "授权（实用新型）",
+            "assignee": "深圳华大智造科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-11-11",
+            "appNo": "202522391888.2",
+            "source": "https://eureka.patsnap.com/patent/CN225011949U",
+            "pubNo": "CN225011949U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123172749A",
+            "title": "呼吸道病原体限位扩增引物组合、试剂盒及其应用",
+            "snippet": "申请公布（审中）",
+            "assignee": "爱威科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-05-26",
+            "appNo": "202510682563.1",
+            "source": "https://eureka.patsnap.com/patent/CN123172749A",
+            "pubNo": "CN123172749A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN118248216B",
+            "title": "验证分析的方法及装置、电子设备和存储介质",
+            "snippet": "授权",
+            "assignee": "深圳华大智造科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2022-12-23",
+            "appNo": "202211668035.3",
+            "source": "https://eureka.patsnap.com/patent/CN118248216B",
+            "pubNo": "CN118248216B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123290372A",
+            "title": "用于检测非小细胞肺癌中 ALK 融合基因的试剂盒",
+            "snippet": "利用 ALK 20–29 号外显子与伴侣基因拼接特性，模板置换 + dPCR，一管一套引物探针覆盖已知与未知融合，降低漏检",
+            "assignee": "上海兰卫医学检验所股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-15",
+            "appNo": "202611397793.4",
+            "source": "https://eureka.patsnap.com/patent/CN123290372A",
+            "pubNo": "CN123290372A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN122564180B",
+            "title": "用于复制型慢病毒检测的 qPCR 添加剂组合物、试剂盒及检测方法和应用",
+            "snippet": "甜菜碱 + 多聚蔗糖 400 + 烷基糖苷 APG-0810 三者协同，提升 RCL qPCR 灵敏度与抗 PCR 抑制能力，抑制引物二聚体；基因治疗产品残留检测",
+            "assignee": "斯丹姆（北京）医药技术集团股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202610792153.7",
+            "source": "https://eureka.patsnap.com/patent/CN122564180B",
+            "pubNo": "CN122564180B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增"
+            ],
+            "fromReport": true
+          }
+        ],
+        "样本前处理": [
+          {
+            "number": "CN123132436A",
+            "title": "从福尔马林固定石蜡包埋组织共提取 RNA 和 DNA 的试剂盒及其使用方法",
+            "snippet": "申请公布",
+            "assignee": "基因科技（上海）",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-08-20",
+            "appNo": "202611266255.1",
+            "source": "https://eureka.patsnap.com/patent/CN123132436A",
+            "pubNo": "CN123132436A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN224985119U",
+            "title": "样本取样器",
+            "snippet": "授权（实用新型）",
+            "assignee": "杭州奥泰生物",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-12-26",
+            "appNo": "202522768313.8",
+            "source": "https://eureka.patsnap.com/patent/CN224985119U",
+            "pubNo": "CN224985119U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN117572007B",
+            "title": "样本分析仪及其使用方法",
+            "snippet": "授权",
+            "assignee": "深圳迈瑞生物医疗电子",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2022-08-08",
+            "appNo": "202210946013.2",
+            "source": "https://eureka.patsnap.com/patent/CN117572007B",
+            "pubNo": "CN117572007B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN115201154B",
+            "title": "血液样本的检测方法和样本分析仪",
+            "snippet": "授权",
+            "assignee": "深圳迈瑞生物医疗电子",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2021-04-08",
+            "appNo": "202110379643.1",
+            "source": "https://eureka.patsnap.com/patent/CN115201154B",
+            "pubNo": "CN115201154B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225001226U",
+            "title": "一种样本分析仪",
+            "snippet": "授权（实用新型）",
+            "assignee": "深圳迈瑞生物医疗电子",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-11-05",
+            "appNo": "202522345386.6",
+            "source": "https://eureka.patsnap.com/patent/CN225001226U",
+            "pubNo": "CN225001226U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225000856U",
+            "title": "样本前处理装置",
+            "snippet": "授权（实用新型）",
+            "assignee": "圣湘生物科技",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-12-25",
+            "appNo": "202522751551.8",
+            "source": "https://eureka.patsnap.com/patent/CN225000856U",
+            "pubNo": "CN225000856U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123152546A",
+            "title": "核酸提取装置和核酸检测系统",
+            "snippet": "申请公布（审中）",
+            "assignee": "厦门大学、厦门优迈科医学仪器、厦门万泰凯瑞生物、北京万泰生物药业",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-07-13",
+            "appNo": "202611038815.8",
+            "source": "https://eureka.patsnap.com/patent/CN123152546A",
+            "pubNo": "CN123152546A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "微流控",
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225013447U",
+            "title": "一种生物样本处理仪器",
+            "snippet": "授权（实用新型）",
+            "assignee": "深圳华大智造科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-10-11",
+            "appNo": "202522147573.3",
+            "source": "https://eureka.patsnap.com/patent/CN225013447U",
+            "pubNo": "CN225013447U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "核酸扩增",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123172652A",
+            "title": "一种基于超声前处理复杂样本获得核酸的方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "江苏康为世纪生物科技股份有限公司、康为医学检验实验室（泰州）有限公司、北京健为医学检验实验室有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-21",
+            "appNo": "202611474183.X",
+            "source": "https://eureka.patsnap.com/patent/CN123172652A",
+            "pubNo": "CN123172652A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225017860U",
+            "title": "一种血液样本分离及混匀装置",
+            "snippet": "授权（实用新型）",
+            "assignee": "武汉明德生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-12-12",
+            "appNo": "202522641693.9",
+            "source": "https://eureka.patsnap.com/patent/CN225017860U",
+            "pubNo": "CN225017860U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN117849379B",
+            "title": "样本分析仪及样本分析仪的控制方法",
+            "snippet": "授权（发明）",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2022-09-30",
+            "appNo": "202211216277.9",
+            "source": "https://eureka.patsnap.com/patent/CN117849379B",
+            "pubNo": "CN117849379B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225058343U",
+            "title": "体外诊断用检测试剂条及样本分析仪",
+            "snippet": "授权（实用新型）",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-12-22",
+            "appNo": "202522716854.6",
+            "source": "https://eureka.patsnap.com/patent/CN225058343U",
+            "pubNo": "CN225058343U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN116083417B",
+            "title": "一种核酸提取剂及其制备方法",
+            "snippet": "授权（发明）",
+            "assignee": "厦门为正生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2022-12-16",
+            "appNo": "202211620956.2",
+            "source": "https://eureka.patsnap.com/patent/CN116083417B",
+            "pubNo": "CN116083417B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN120132808B",
+            "title": "一种多功能磁珠的合成方法及其应用",
+            "snippet": "授权（发明）",
+            "assignee": "郑州安图生物工程股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-03-19",
+            "appNo": "202510325381.9",
+            "source": "https://eureka.patsnap.com/patent/CN120132808B",
+            "pubNo": "CN120132808B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "样本前处理",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123266033A",
+            "title": "一种同步提取血清中四种神经酰胺的样本前处理试剂盒及方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "美康生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-11-13",
+            "appNo": "202611791395.0",
+            "source": "https://eureka.patsnap.com/patent/CN123266033A",
+            "pubNo": "CN123266033A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123266215A",
+            "title": "样本分析仪及样本分析方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "北京九强生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-23",
+            "appNo": "202611495755.2",
+            "source": "https://eureka.patsnap.com/patent/CN123266215A",
+            "pubNo": "CN123266215A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123313657A",
+            "title": "一种用于尿液中真菌多糖抗原前处理试剂盒及应用",
+            "snippet": "R0 囊泡裂解 + R1 沉淀 + R2 苯硼酸-阳离子双共修饰 BSA 共沉淀指示 + R3 复溶，\"疏水吸附+亲和捕获+静电富集\"三重协同，提升尿液抗原检出率；G01N1/40、G01N1/28",
+            "assignee": "丹娜（天津）生物科技、丹娜（湖南）生物科技、丹娜（天津）医学检验",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202611637951.9",
+            "source": "https://eureka.patsnap.com/patent/CN123313657A",
+            "pubNo": "CN123313657A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123310177A",
+            "title": "样本分析仪、吸液装置及吸液方法",
+            "snippet": "控制器执行分层吸液，缩短单次下降行程，降低触底堵吸与残液死体积概率，提升核酸提取清洗废液控制精度",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202510823602.5",
+            "source": "https://eureka.patsnap.com/patent/CN123310177A",
+            "pubNo": "CN123310177A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123293006A",
+            "title": "混匀转动机构、混匀清洗装置、样本分析仪及其使用方法",
+            "snippet": "双驱动偏心传动，太阳齿轮+行星齿轮与混匀杯偏心布置，提升混匀效率并实现工位切换后精准复位",
+            "assignee": "广州万孚生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-15",
+            "appNo": "202510741779.0",
+            "source": "https://eureka.patsnap.com/patent/CN123293006A",
+            "pubNo": "CN123293006A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225086792U",
+            "title": "一种稀释器及液质联用分析系统",
+            "snippet": "驱动部/静止部/转动部配合面圆弧沉槽与沉孔形成圆形轨迹，使 LC-MS 可使用不挥发缓冲盐流动相，兼顾质谱与分离要求；G01N1/38、30/02、30/06、30/72",
+            "assignee": "南通药明康德医药科技有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-11",
+            "appNo": "202522393417.5",
+            "source": "https://eureka.patsnap.com/patent/CN225086792U",
+            "pubNo": "CN225086792U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123327634A",
+            "title": "空吸检测方法、装置和加样装置",
+            "snippet": "对压力传感器采集的管路压力数据同时积分与微分，得到压力数值与变化曲线，双维度判定空吸，提升微量样本空吸检测准确性；B01L3/02、G01N33/00、G01L11/00；申请日 2025-06-12",
+            "assignee": "广州万孚生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "2025-06-12",
+            "publicationDate": "2026-12-22",
+            "appNo": "202510782066.9",
+            "source": "https://eureka.patsnap.com/patent/CN123327634A",
+            "pubNo": "CN123327634A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN115327091B",
+            "title": "一种样本分析装置和方法",
+            "snippet": "提升特定蛋白样本的可检测范围；G01N33/50、33/68、33/74、33/76、33/575、33/543；申请日 2021-05-10",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "2021-05-10",
+            "publicationDate": "2026-12-25",
+            "appNo": "202110507628.0",
+            "source": "https://eureka.patsnap.com/patent/CN115327091B",
+            "pubNo": "CN115327091B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225148642U",
+            "title": "一种样本分析仪",
+            "snippet": "样本分析仪试剂盘的温控与供液保障；申请日 2025-12-29，发明人张斌斌等",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "2025-12-29",
+            "publicationDate": "2026-12-25",
+            "appNo": "202522791962.X",
+            "source": "https://eureka.patsnap.com/patent/CN225148642U",
+            "pubNo": "CN225148642U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225132986U",
+            "title": "一种带有电子计时器的多联检胶体金检测试剂盒",
+            "snippet": "卡盒主体顶部集成电子计时器 + 定量分液，保证各试纸吸样量均一，避免反应时长不足/过长导致的假阴性、假阳性，降低多联检成本与操作门槛；G01N33/543、33/58",
+            "assignee": "北京万泰生物药业股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-22",
+            "appNo": "202620140510.7",
+            "source": "https://eureka.patsnap.com/patent/CN225132986U",
+            "pubNo": "CN225132986U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "样本前处理"
+            ],
+            "fromReport": true
+          }
+        ],
+        "免疫层析": [
+          {
+            "number": "CN123112386A",
+            "title": "一种 3 分钟检测痕量指尖血中多种过敏原的居家免疫试剂",
+            "snippet": "申请公布",
+            "assignee": "山东康华生物医疗科技",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-22",
+            "appNo": "202611476833.4",
+            "source": "https://eureka.patsnap.com/patent/CN123112386A",
+            "pubNo": "CN123112386A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123152754A",
+            "title": "检测乳糖试剂组合、检测乳糖的试剂卡、检测方法和应用",
+            "snippet": "申请公布（审中）",
+            "assignee": "深圳市亚辉龙生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-02",
+            "appNo": "202611353886.7",
+            "source": "https://eureka.patsnap.com/patent/CN123152754A",
+            "pubNo": "CN123152754A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225058343U",
+            "title": "体外诊断用检测试剂条及样本分析仪",
+            "snippet": "授权（实用新型）",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-12-22",
+            "appNo": "202522716854.6",
+            "source": "https://eureka.patsnap.com/patent/CN225058343U",
+            "pubNo": "CN225058343U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123265862A",
+            "title": "基于便携式质谱仪的 POCT 治疗药物检测试剂盒及其应用",
+            "snippet": "申请公布（审中）",
+            "assignee": "上海市精神卫生中心（上海市心理咨询培训中心）、美康生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-06-12",
+            "appNo": "202610847374.X",
+            "source": "https://eureka.patsnap.com/patent/CN123265862A",
+            "pubNo": "CN123265862A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "质谱",
+              "免疫层析",
+              "血药浓度"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123293006A",
+            "title": "混匀转动机构、混匀清洗装置、样本分析仪及其使用方法",
+            "snippet": "双驱动偏心传动，太阳齿轮+行星齿轮与混匀杯偏心布置，提升混匀效率并实现工位切换后精准复位",
+            "assignee": "广州万孚生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-15",
+            "appNo": "202510741779.0",
+            "source": "https://eureka.patsnap.com/patent/CN123293006A",
+            "pubNo": "CN123293006A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "样本前处理"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN123350080A",
+            "title": "一种眼镜蛇毒抗原检测试纸、试剂盒及制备方法",
+            "snippet": "结合垫与检测线均用抗眼镜蛇毒多克隆抗体，经硫酸铵沉淀+蛋白 G 亲和+NHS 活化亲和纯化至纯度≥70%，质控线包被抗马 IgG，实现现场快速检测；G01N33/558、G01N33/68",
+            "assignee": "上海赛伦生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-25",
+            "appNo": "202611435969.0",
+            "source": "https://eureka.patsnap.com/patent/CN123350080A",
+            "pubNo": "CN123350080A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "生物标志物"
+            ],
+            "fromReport": true
+          },
+          {
+            "number": "CN225132986U",
+            "title": "一种带有电子计时器的多联检胶体金检测试剂盒",
+            "snippet": "卡盒主体顶部集成电子计时器 + 定量分液，保证各试纸吸样量均一，避免反应时长不足/过长导致的假阴性、假阳性，降低多联检成本与操作门槛；G01N33/543、33/58",
+            "assignee": "北京万泰生物药业股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-22",
+            "appNo": "202620140510.7",
+            "source": "https://eureka.patsnap.com/patent/CN225132986U",
+            "pubNo": "CN225132986U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "免疫层析",
+              "样本前处理"
+            ],
+            "fromReport": true
+          }
+        ],
+        "综合": [
+          {
+            "number": "CN123111989A",
+            "title": "一种基于二甲苯胺蓝法的镁离子检测试剂及其制备方法与试剂盒",
+            "snippet": "申请公布",
+            "assignee": "迪瑞医疗科技",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-08-20",
+            "appNo": "202611269734.9",
+            "source": "https://eureka.patsnap.com/patent/CN123111989A",
+            "pubNo": "CN123111989A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123110248A",
+            "title": "张紧机构及体外检测装置",
+            "snippet": "申请公布",
+            "assignee": "深圳亚辉龙生物科技",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-08-28",
+            "appNo": "202611321735.3",
+            "source": "https://eureka.patsnap.com/patent/CN123110248A",
+            "pubNo": "CN123110248A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123105054A",
+            "title": "冻干球分装系统",
+            "snippet": "申请公布",
+            "assignee": "深圳亚辉龙生物科技",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-08-25",
+            "appNo": "202611297247.3",
+            "source": "https://eureka.patsnap.com/patent/CN123105054A",
+            "pubNo": "CN123105054A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123127396A",
+            "title": "基于纳米铝/纳米乳复合佐剂系统、其制备方法及应用",
+            "snippet": "申请公布",
+            "assignee": "厦门大学、北京万泰生物、厦门万泰沧海",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-05-20",
+            "appNo": "202510647938.0",
+            "source": "https://eureka.patsnap.com/patent/CN123127396A",
+            "pubNo": "CN123127396A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123131534A",
+            "title": "一种自抗凝树脂及其制备方法和应用",
+            "snippet": "申请公布",
+            "assignee": "健帆生物科技集团",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-20",
+            "appNo": "202611462754.8",
+            "source": "https://eureka.patsnap.com/patent/CN123131534A",
+            "pubNo": "CN123131534A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN116536194B",
+            "title": "百日咳鲍特菌显色培养基及其应用",
+            "snippet": "授权",
+            "assignee": "郑州安图生物工程",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2023-04-21",
+            "appNo": "202310433171.2",
+            "source": "https://eureka.patsnap.com/patent/CN116536194B",
+            "pubNo": "CN116536194B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN115927755B",
+            "title": "一种微量水痘-带状疱疹病毒的检测方法和应用",
+            "snippet": "授权",
+            "assignee": "辽宁成大生物股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2022-11-22",
+            "appNo": "202211467415.0",
+            "source": "https://eureka.patsnap.com/patent/CN115927755B",
+            "pubNo": "CN115927755B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN121432688B",
+            "title": "一种基于人工智能的显微镜智能聚焦方法、系统、设备和存储介质",
+            "snippet": "授权",
+            "assignee": "爱威科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-12-16",
+            "appNo": "202511897849.8",
+            "source": "https://eureka.patsnap.com/patent/CN121432688B",
+            "pubNo": "CN121432688B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123176231A",
+            "title": "一种免疫分析仪及其试剂盘模块",
+            "snippet": "申请公布（审中）",
+            "assignee": "北京英诺特生物技术股份有限公司、英诺特（唐山）生物技术有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-29",
+            "appNo": "202611522688.9",
+            "source": "https://eureka.patsnap.com/patent/CN123176231A",
+            "pubNo": "CN123176231A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123155637A",
+            "title": "一种电化学生物检测试纸、检测系统及检测方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "可孚医疗科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-24",
+            "appNo": "202611503550.4",
+            "source": "https://eureka.patsnap.com/patent/CN123155637A",
+            "pubNo": "CN123155637A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123166647A",
+            "title": "发射器组件及穿刺针植入装置",
+            "snippet": "申请公布（审中）",
+            "assignee": "三诺生物传感股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-10-28",
+            "appNo": "202611680124.8",
+            "source": "https://eureka.patsnap.com/patent/CN123166647A",
+            "pubNo": "CN123166647A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123188205A",
+            "title": "一种成像方法和光声成像系统",
+            "snippet": "申请公布（审中）",
+            "assignee": "深圳迈瑞 + 北京迈瑞医疗器械",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-05-28",
+            "appNo": "202510705978.6",
+            "source": "https://eureka.patsnap.com/patent/CN123188205A",
+            "pubNo": "CN123188205A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN225058264U",
+            "title": "一种血气分析仪",
+            "snippet": "授权（实用新型）",
+            "assignee": "深圳市理邦精密仪器股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-10-24",
+            "appNo": "202522253823.1",
+            "source": "https://eureka.patsnap.com/patent/CN225058264U",
+            "pubNo": "CN225058264U",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN121343957B",
+            "title": "T7 RNA 聚合酶变体及其在RNA制备中的应用",
+            "snippet": "授权（发明）",
+            "assignee": "南京诺唯赞生物科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2025-01-15",
+            "appNo": "202511715959.8",
+            "source": "https://eureka.patsnap.com/patent/CN121343957B",
+            "pubNo": "CN121343957B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123259847A",
+            "title": "一种抗干扰红细胞酶活性定量检测试剂、试剂盒及其检测方法",
+            "snippet": "申请公布（审中）",
+            "assignee": "上海科华生物工程股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-03",
+            "appNo": "202611357169.1",
+            "source": "https://eureka.patsnap.com/patent/CN123259847A",
+            "pubNo": "CN123259847A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN310366333S",
+            "title": "全自动凝血分析仪（Gx3000 系列）",
+            "snippet": "授权（外观设计）",
+            "assignee": "北京九强生物技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-07-01",
+            "appNo": "202630338864.8",
+            "source": "https://eureka.patsnap.com/patent/CN310366333S",
+            "pubNo": "CN310366333S",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN120233084B",
+            "title": "一种免疫检测试剂盒及其应用",
+            "snippet": "免稀释直接检测，省时省力、拓宽检测范围、改善 HOOK 效应；G01N33/543、33/58、33/68、21/76、21/63",
+            "assignee": "科美博阳诊断技术（上海）、科美诊断技术股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-18",
+            "appNo": "202311872586.6",
+            "source": "https://eureka.patsnap.com/patent/CN120233084B",
+            "pubNo": "CN120233084B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN115372353B",
+            "title": "细胞图像拍摄系统、涂片查找方法以及涂片回收系统",
+            "snippet": "涂片回收期间可响应查找指令定位涂片位置，无需暂停拍摄或回收",
+            "assignee": "深圳迈瑞生物医疗电子股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-15",
+            "appNo": "202110539464.X",
+            "source": "https://eureka.patsnap.com/patent/CN115372353B",
+            "pubNo": "CN115372353B",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          },
+          {
+            "number": "CN123330439A",
+            "title": "检测试剂及其在制备龋齿风险判断的试剂中的应用",
+            "snippet": "糖 + 包被葡萄糖氧化酶与 Trinder 反应试剂的检测卡，无需精密仪器、结果直观易读，居家完成龋齿风险评估；C12Q1/26；发明人含付光宇、吴学炜",
+            "assignee": "郑州安图生物工程股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-22",
+            "appNo": "202611816385.8",
+            "source": "https://eureka.patsnap.com/patent/CN123330439A",
+            "pubNo": "CN123330439A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
           }
         ]
-      }
+      },
+      "extra": []
     },
     "xenotransplantation": {
       "keywords": [
@@ -380,6 +2081,24 @@
             "verified": true,
             "verifiedNote": "申请日 2023-07-11，公开 CN117643284A 2024-03-05，授权公告 2025-12-02；2026-08-28 专利权转移（增列吉林大学）",
             "appNo": "202310843939.3"
+          },
+          {
+            "number": "CN123290304A",
+            "title": "一种 FXII 基因修饰的非人动物",
+            "snippet": "表达人或嵌合（人源化）FXII 蛋白的非人动物及其使用方法；C12N15/85、15/57、C12N9/64、A01K67/0276、0278、A61K49/00。与异种移植\"凝血适配/接触激活\"有间接关联，但非供体改造、排斥干预或器官保存核心专利",
+            "assignee": "百奥赛图（北京）医药科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-12-15",
+            "appNo": "202611277870.2",
+            "source": "https://eureka.patsnap.com/patent/CN123290304A",
+            "pubNo": "CN123290304A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [
+              "异种移植"
+            ],
+            "fromReport": true
           }
         ],
         "基因编辑猪": [
@@ -441,10 +2160,29 @@
             "pubNo": "CN113249456B"
           }
         ],
-        "eGenesis": []
-      }
+        "eGenesis": [],
+        "综合": [
+          {
+            "number": "CN123152727A",
+            "title": "一种 KLK 基因修饰的非人动物",
+            "snippet": "发明专利申请公布、公布",
+            "assignee": "百奥赛图（北京）医药科技股份有限公司",
+            "inventor": "",
+            "filingDate": "",
+            "publicationDate": "2026-09-24",
+            "appNo": "202611504783.6",
+            "source": "https://eureka.patsnap.com/patent/CN123152727A",
+            "pubNo": "CN123152727A",
+            "verified": true,
+            "verifiedNote": "号码存在性已核验（Eureka 题录页 2026-12-29 返回 200）；题名/申请人/技术要点来自本平台周报采集（公开网页转引），未逐字比对",
+            "themes": [],
+            "fromReport": true
+          }
+        ]
+      },
+      "extra": []
     }
   },
   "auditedAt": "2026-12-03",
-  "auditNote": "全部 28 件已逐条联网核验（2026-12-03）：28 件均确认号码真实存在，官方题名/申请号/申请人/公开日均取自公开专利页或权威题录。核验手段为 WebSearch 转引 Google Patents / 万方 / 爱企查 / 天眼查 / 企查查 / Patsnap；本机对 Google Patents（503）、Espacenet（403）、CNIPA（超时）直连不可达。少数条目申请号未在公开页披露，已标注。"
+  "auditNote": "全部 28 件已逐条联网核验（2026-12-03）：28 件均确认号码真实存在，官方题名/申请号/申请人/公开日均取自公开专利页或权威题录。核验手段为 WebSearch 转引 Google Patents / 万方 / 爱企查 / 天眼查 / 企查查 / Patsnap；本机对 Google Patents（503）、Espacenet（403）、CNIPA（超时）直连不可达。少数条目申请号未在公开页披露，已标注。｜2026-12-29 扩充：从本平台历史周报解析 72 件专利（IVD/TDM 70、异种移植 2），逐条用 Eureka 题录页做号码存在性核验（72/72 返回 200）后并入情报库；新增条目 verifiedNote 注明\"号码已核验、题录来自周报采集\"。"
 }
