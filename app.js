@@ -50,7 +50,8 @@ function updateApiStatus() {
   }
   else if (aiMode === 'checking') { text = '检测中…'; bg = 'var(--surface-soft)'; fg = 'var(--ink-3)'; }
   else if (local) { text = '本机代理未启动'; bg = 'var(--red-soft)'; fg = 'var(--red)'; }
-  else { text = '分享版 · 内置情报库可检索'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
+  else if (getOpsCreds()) { text = '分享版 · EPO OPS 实时检索'; bg = 'var(--green-soft)'; fg = 'var(--green)'; }
+  else { text = '分享版 · 内置情报库检索（未配 OPS 凭证）'; bg = 'var(--amber-soft)'; fg = 'var(--amber)'; }
   badge.textContent = text;
   badge.style.background = bg;
   badge.style.color = fg;
@@ -63,7 +64,11 @@ function updateApiStatus() {
           : '，可检索真实专利；模型接口尚未配置，将只返回检索到的原始专利数据。')
       : (local
         ? '<b style="color:var(--red)">● 本机代理未启动</b>。请在本机 <code>网站平台/server</code> 双击 <code>start.bat</code>，然后点「重新检测」；或直接访问 <code>http://127.0.0.1:8787/</code>。'
-        : '<b style="color:var(--amber)">● 分享版（纯静态网页）</b>：检索可用——会从内置真实专利情报库匹配并展示，专利号可点击核验；<b>生成不可用</b>，因为本页没有模型。要启用生成，请在「⚙ 设置」填入你自己的 OpenAI 兼容接口地址。');
+        : '<b style="color:var(--amber)">● 分享版（纯静态网页）</b>：' +
+          (getOpsCreds()
+            ? '已配置 EPO OPS，可<b>实时联网检索</b>全球专利；'
+            : '当前用内置 100 件已核验专利库匹配；到「⚙ 设置 → EPO OPS 实时检索」填凭证即可<b>实时联网检索</b>；') +
+          '专利号可点击核验；<b>生成不可用</b>，因为本页没有模型。要启用生成，请在「⚙ 设置」填入你自己的 OpenAI 兼容接口地址。');
   }
   // 顶部横幅：本机未启动代理时才用红色告警；分享版用中性提示
   const banner = document.getElementById('offlineBanner');
@@ -81,9 +86,8 @@ function updateApiStatus() {
 }
 
 // 探测本地代理是否在线
-async function detectAI() {
-  aiMode = 'checking';
-  updateApiStatus();
+async function detectAI(silent) {
+  if (!silent) { aiMode = 'checking'; updateApiStatus(); }
   if (!CFG.apiBase) { aiMode = 'demo'; aiOnline = false; updateApiStatus(); return; }
   const base = CFG.apiBase.replace(/\/api\/patent-ai\/?$/, '').replace(/\/api\/?$/, '');
   const health = base + '/health';
@@ -95,11 +99,14 @@ async function detectAI() {
     if (!res.ok) throw new Error('health HTTP ' + res.status);
     const d = await res.json();
     // 只要代理在线就算连通：模型未配置时仍可联网检索真实专利
+    const wasOffline = !aiOnline;
     aiOnline = true; aiMode = 'online';
     modelReady = !!d.configured;
-    toast(modelReady
-      ? '已连接本地代理 · ' + (d.model || '模型可用') + ' · 检索源：' + (d.searchSource || '实时检索')
-      : '已连接本地代理（未配置模型）· 可检索真实专利，生成功能不可用');
+    if (!silent || wasOffline) {
+      toast(modelReady
+        ? '已连接本地代理 · ' + (d.model || '模型可用') + ' · 检索源：' + (d.searchSource || '实时检索')
+        : '已连接本地代理（未配置模型）· 可检索真实专利，生成功能不可用');
+    }
   } catch (e) {
     aiOnline = false; aiMode = 'demo'; modelReady = false;
   }
@@ -110,6 +117,8 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !aiOnline) detectAI();
 });
 window.addEventListener('focus', () => { if (!aiOnline) detectAI(); });
+// 本机页面：代理重启/刚启动时页面可能停在“离线”状态 → 每 10 秒静默重试一次
+setInterval(() => { if (isLocalHost() && !aiOnline && CFG.apiBase) detectAI(true); }, 10000);
 async function testApi() {
   if (!CFG.apiBase) { toast('请先填写并保存接口地址'); return; }
   toast('正在测试连接…');
@@ -1012,6 +1021,7 @@ async function saveOpsCreds() {
   toast('已保存到本机浏览器，正在向 EPO OPS 申请令牌测试…');
   try {
     await opsToken({ key: key, secret: secret });
+    updateApiStatus();
     toast('EPO OPS 连接成功：分享版现在可以实时联网检索了');
   } catch (e) {
     toast('已保存，但测试未通过：' + e.message);
@@ -1026,6 +1036,7 @@ function clearOpsCreds() {
   const k = document.getElementById('opsKeyInput'); if (k) k.value = '';
   const sc = document.getElementById('opsSecretInput'); if (sc) sc.value = '';
   updateOpsBadge();
+  updateApiStatus();
   toast('已清除 EPO OPS 凭证（分享版回退到内置专利库检索）');
 }
 
@@ -1534,6 +1545,11 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
 
   const { sys, user } = buildPrompt(kind, userContent);
 
+  // 本机页面：代理可能刚重启，页面若停在离线状态，先静默复检一次再决定走在线还是离线分支
+  if (isLocalHost() && (!aiOnline || !CFG.apiBase) && CFG.apiBase) {
+    try { await detectAI(true); } catch (e) {}
+  }
+
   if (!aiOnline || !CFG.apiBase) {
     // 分享版（静态网页）/代理未启动：结构类任务给规则引擎框架；检索类先走 EPO OPS 实时（若配了凭证），再退内置情报库
     if (kind === 'search' || kind === 'brief') {
@@ -1582,7 +1598,11 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
         const n = (ret.patents || []).length;
         const tip =
           '<div class="notice" style="margin:16px 0"><span class="ni">i</span><div>' +
-          '<b>当前是分享版（纯静态网页，没有模型）</b>：' +
+          (isLocalHost()
+            ? '<b>本机代理未连通</b>：这次用的是浏览器里的内置专利库，不是实时检索。请确认 <code>server/start.bat</code> 正在运行，然后点下方重新检测（页面会自动每 10 秒重试）。'
+            : '<b>当前是分享版（纯静态网页，没有模型）</b>：' + (getOpsCreds()
+              ? '已配置 EPO OPS 凭证但本次没有取到实时结果，已回退内置库。'
+              : '尚未配置 EPO OPS 凭证，所以用内置已核验专利库检索；到「⚙ 设置 → EPO OPS 实时检索」填入凭证即可实时联网检索。')) +
           (ret.live
             ? '已通过 EPO OPS <b>实时联网检索</b>到 ' + n + ' 件与本次检索主题相关的专利（浏览器直连，未经过本平台服务器），专利号可点击核验。'
             : (n
@@ -1591,6 +1611,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId) {
           '下方只给结构化分析框架，不含模型撰写的正文。<br>' +
           '想要完整分析与生成：点右上角「⚙ 设置」，填入你自己的 OpenAI 兼容接口地址即可；' +
           '或在本机运行 <code>server/start.bat</code> 后用本地模型/代理。<br>' +
+          (ret.live ? '' : '想要分享版也实时联网检索：在「⚙ 设置」填入 EPO OPS 的 Consumer Key/Secret（免费，只存本机浏览器）。<br>') +
           '<span style="color:var(--ink-3)">情报库数据日期：' + String(ret.fetchedAt || '').slice(0, 10) +
           '，为公开网页检索所得真实专利，未做官方法律状态核验。</span>' +
           '</div></div>';
