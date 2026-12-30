@@ -242,8 +242,8 @@ function buildDomainChips(containerId, badgeId) {
     el.title = d.fullName;
     el.onclick = () => {
       currentDomain = d.id;
-      ['searchDomainChips','draftDomainChips','oaDomainChips','briefDomainChips'].forEach(id => buildDomainChips(id));
-      ['searchDomainBadge','draftDomainBadge','oaDomainBadge','briefDomainBadge'].forEach(id => {
+      ['searchDomainChips','prepDomainChips','draftDomainChips','oaDomainChips','briefDomainChips'].forEach(id => buildDomainChips(id));
+      ['searchDomainBadge','prepDomainBadge','draftDomainBadge','oaDomainBadge','briefDomainBadge'].forEach(id => {
         const b = document.getElementById(id); if (b) b.textContent = d.label;
       });
       document.getElementById('domainLabel').textContent = d.label;
@@ -298,7 +298,7 @@ function extractTopic(src) {
   if (!t) {
     t = String(src || '').split('\n').map(function (x) { return x.trim(); })
       .filter(function (x) {
-        return x.length > 3 && !/^(简报类型|时间范围|关注方向|领域密度|答复需求|专利类型|输出范围|申请号|领域|用户输入摘要|技术方案与想法|实验数据|审查意见通知书|本申请权利要求|请从专利|请输出|请按|分析目标)/.test(x);
+        return x.length > 3 && !/^(简报类型|时间范围|关注方向|领域密度|答复需求|专利类型|输出范围|申请号|领域|用户输入摘要|技术方案与想法|实验数据|审查意见通知书|本申请权利要求|请从专利|请输出|请按|分析目标|素材类型|公开状态|检索词方案|中文检索|英文检索|中文检索式|英文检索式|分类号|数据源建议|说明：)/.test(x);
       })[0] || '';
   }
   return String(t).slice(0, 120) || '（用户未提供明确主题）';
@@ -736,6 +736,7 @@ function renderDraftExtras(ret, text) {
   const rs = document.getElementById('draftRefSuggestions');
   if (rs) rs.innerHTML = rHtml;
   if (!hasRealFig && !figs.length) renderRefFigureSVG();
+  if (typeof renderDraftQaAuto === 'function') renderDraftQaAuto(text || '');
 }
 function buildDraftExportText() {
   let md = cache['draftResult'] || '';
@@ -1305,6 +1306,8 @@ function exportOAReport() {
 }
 
 function ruleEngine(kind, userContent) {
+  if (typeof p0PrepRule === 'function' && (kind === 'disclosure' || kind === 'claimtree')) return p0PrepRule(kind, userContent);
+  if (typeof p0RuleAssessment === 'function' && kind === 'assessment') return p0RuleAssessment(userContent);
   const { d, name, traits, innovation, market } = domainCtx();
   const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
   const F = '```';
@@ -2580,12 +2583,15 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
   const box = document.getElementById(boxId || (resultId + 'Box'));
   const original = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span> ' + ({ search: '检索中…', draft: '撰写中…', oa: '分析中…', brief: '生成中…' }[kind] || '生成中…');
+  btn.innerHTML = '<span class="spin"></span> ' + ({ search: '检索中…', draft: '撰写中…', oa: '分析中…', brief: '生成中…', disclosure: '整理交底书中…', claimtree: '拆解权利要求树中…', assessment: '生成三性评估中…' }[kind] || '生成中…');
   const loadHint = {
     search: '正在解析检索主题并检索真实专利（实时源不可用时改用内置已核验专利库，无匹配会如实显示 0 件）…',
     draft: '正在检索相关真实专利并撰写初稿（通常 20-60 秒）…',
     oa: '正在分析审查意见并起草答复…',
-    brief: '正在检索领域动态并生成简报…'
+    brief: '正在检索领域动态并生成简报…',
+    disclosure: '正在把材料整理为技术交底书（十节 + 待补充清单）…',
+    claimtree: '正在拆解技术特征并输出权利要求树（JSON）…',
+    assessment: '正在检索真实专利并生成三性评估报告…'
   }[kind] || '正在处理…';
   result.innerHTML = '<div class="skeleton"><div class="loading" style="margin-bottom:14px"><span class="spin"></span>' + esc(loadHint) + '</div>' +
     '<div class="sk-line w60"></div><div class="sk-line w90"></div><div class="sk-line w75"></div></div>';
@@ -2609,7 +2615,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
       '</div></div>';
 
     // 检索类任务（检索 / 简报 / 初稿）：先尝试真实检索（EPO OPS / 内置库），再给规则引擎框架
-    if (kind === 'search' || kind === 'brief' || kind === 'draft') {
+    if (kind === 'search' || kind === 'brief' || kind === 'draft' || kind === 'assessment') {
       let ret = null;
       const topicTry = kind === 'draft' ? draftTopicFromInputs() : realTopic(userContent);
       const opsAttempts = [];
@@ -2651,6 +2657,14 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
         }
       }
       if (kind === 'draft' && draftRetrieval && draftRetrieval.patents && draftRetrieval.patents.length) ret = draftRetrieval;
+      if (kind === 'assessment' && !ret) {
+        const text = ruleEngine('assessment', userContent);
+        cache[resultId] = text;
+        result.innerHTML = offlineNotice('assessment') + mdRender(text);
+        meta.textContent = '未连接模型 · 规则引擎三性评估框架（未取得检索结果，不得编造对比文件）';
+        btn.disabled = false; btn.innerHTML = original;
+        return;
+      }
 
       if (kind === 'draft') {
         const retForRule = (ret && ret.patents && ret.patents.length) ? ret : null;
@@ -2669,6 +2683,9 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
 
       if (ret && ret.ok) {
         window._lastRetrieval = ret;
+        if (kind === 'assessment' && typeof recordSearchArchive === 'function') {
+          try { recordSearchArchive(realTopic(userContent) || extractTopic(userContent), ret); } catch (e) {}
+        }
         const n = (ret.patents || []).length;
         const tip =
           '<div class="notice" style="margin:16px 0"><span class="ni">i</span><div>' +
@@ -2689,7 +2706,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
           '<span style="color:var(--ink-3)">情报库数据日期：' + String(ret.fetchedAt || '').slice(0, 10) +
           '，为公开网页检索所得真实专利，未做官方法律状态核验。</span>' +
           '</div></div>';
-        const text = ruleEngine(kind, userContent);
+        const text = ruleEngine(kind, kind === 'assessment' ? attachRetrievalToContent(userContent, ret) : userContent);
         cache[resultId] = text;
         result.innerHTML = renderRetrieval(ret) + tip + mdRender(text);
         meta.textContent = ret.live
@@ -2703,6 +2720,17 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
         btn.disabled = false; btn.innerHTML = original;
         return;
       }
+    }
+
+    if (kind === 'disclosure' || kind === 'claimtree') {
+      const text = ruleEngine(kind, userContent);
+      cache[resultId] = text;
+      result.innerHTML = offlineNotice(kind) + mdRender(text);
+      meta.textContent = '未连接模型 · 规则引擎' + (kind === 'disclosure' ? '交底书框架' : '权利要求树（JSON）');
+      if (typeof p0OnDone === 'function') { try { p0OnDone(kind, text, null, userContent); } catch (e) {} }
+      toast(kind === 'disclosure' ? '规则引擎已输出交底书框架与待补充清单；接入模型可生成完整交底书' : '规则引擎已输出权利要求树初稿；接入模型可按技术特征拆解');
+      btn.disabled = false; btn.innerHTML = original;
+      return;
     }
 
     if (kind === 'oa') {
@@ -2749,6 +2777,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
   try {
     const reqBody = { action: kind, system: sys, prompt: user, domain: currentDomain };
     if (opts && opts.online === false) reqBody.online = false;
+    if (typeof p0SecrecyOn === 'function' && p0SecrecyOn()) reqBody.secrecy = true;
     const res = await fetch(streamUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2768,6 +2797,13 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
       meta.textContent = CFG.domains[currentDomain].label + (data.model ? ' · ' + data.model : '');
       if (kind === 'draft') renderDraftExtras(data.retrieval || null, text);
       if (kind === 'oa') { cache['oaContent'] = userContent; renderOAExtras(userContent, text); saveOAAnalysis(text, 'model', data.model || ''); }
+      if (kind === 'search' || kind === 'assessment') {
+        if (data.retrieval) window._lastRetrieval = data.retrieval;
+        if ((kind === 'search' || kind === 'assessment') && data.retrieval && typeof recordSearchArchive === 'function') {
+          try { recordSearchArchive(realTopic(userContent) || extractTopic(userContent), data.retrieval); } catch (e) {}
+        }
+      }
+      if (typeof p0OnDone === 'function') { try { p0OnDone(kind, text, data.retrieval || null, userContent); } catch (e) {} }
       return;
     }
 
@@ -2847,7 +2883,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
       }
     }
     const savedText = displayText;
-    window._lastDraftText = text;   // 供「生成附图」兜底使用
+    if (kind === 'draft') window._lastDraftText = text;   // 仅初稿覆盖，避免其它模块覆盖初稿原文（供附图兜底/自检/导出）
     const finalPaint = () => {
       let body;
       try { body = mdRender(savedText); } catch (e) { body = '<pre class="raw">' + esc(savedText) + '</pre>'; }
@@ -2856,7 +2892,13 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
     finalPaint();
     if (kind === 'draft') renderDraftExtras(ret, text);
     if (kind === 'oa') { cache['oaContent'] = userContent; renderOAExtras(userContent, text); saveOAAnalysis(text, 'model', (finalMeta && finalMeta.model) || ''); }
-    if (kind === 'search' && ret && ret.ok) window._lastRetrieval = ret;
+    if ((kind === 'search' || kind === 'assessment') && ret && ret.ok) {
+      window._lastRetrieval = ret;
+      if (typeof recordSearchArchive === 'function') {
+        try { recordSearchArchive(realTopic(userContent) || extractTopic(userContent), ret); } catch (e) {}
+      }
+    }
+    if (typeof p0OnDone === 'function') { try { p0OnDone(kind, text, ret, userContent); } catch (e) {} }
     if (finalMeta && finalMeta.truncated) {
       result.insertAdjacentHTML('beforeend',
         '<div class="notice" style="margin-top:14px"><span class="ni">!</span><div>' +
@@ -2919,6 +2961,7 @@ function runSearch() {
 }
 
 function runDraft() {
+  if (typeof p0DraftPreSend === 'function') p0DraftPreSend();
   const idea = valOf('draftIdea');
   const data = valOf('draftData');
   if (!idea && !data) { toast('请至少填写技术方案或实验数据'); return; }
@@ -2940,6 +2983,7 @@ function runDraft() {
     ? ('已上传参考附图（用户提供，文件名：' + (window._draftRefFigure.name || '附图') + '）')
     : '未上传参考附图（如缺少请给出参考建议附图，并标注非确认附图）';
   const content = '检索主题：' + topic + '\n发明名称：' + title + '\n专利类型：' + (type === 'invention' ? '发明专利' : '实用新型') +
+    (typeof p0SourceFields === 'function' ? '\n' + p0SourceFields() : '') +
     '\n输出范围：' + scopeMap[scopeMode] + '\n差异化避让：' + (useAvoid ? '启用（自动检索真实专利并写入《检索比对与避让说明》）' : '不启用') +
     '\n参考附图：' + figNote + '\n\n【技术方案与想法】\n' + (idea || '（未提供）') +
     '\n\n【实验数据】\n' + (data || '（未提供，请标注待补充；如需示例，仅放在参考建议中并标明非真实数据）') + imported;
@@ -3038,7 +3082,7 @@ function downloadResult(id, name) {
 
 /* ---------- 初始化 ---------- */
 document.addEventListener('DOMContentLoaded', () => {
-  ['searchDomainChips','draftDomainChips','oaDomainChips','briefDomainChips'].forEach(buildDomainChips);
+  ['searchDomainChips','prepDomainChips','draftDomainChips','oaDomainChips','briefDomainChips'].forEach(buildDomainChips);
   document.getElementById('domainLabel').textContent = CFG.domains[currentDomain].label;
   draftReview = loadDraftReview();
   renderDraftFigPreview();
