@@ -771,7 +771,11 @@ function downloadDraftFull() {
 /* ---------- 案件与材料存储（本机 API / 浏览器 localStorage 双模式） ---------- */
 function caseApiBase() {
   if (!CFG.apiBase) return '';
-  return CFG.apiBase.replace(/\/api\/patent-ai\/?$/, '');
+  const raw = String(CFG.apiBase);
+  // v3.23：同源页面（http://127.0.0.1:8787/）的 apiBase 是相对路径 /api/patent-ai，
+  // 旧写法 replace 后得到空串，导致案件/文件提取接口误判为“未配置代理”；这里改为当前源。
+  if (raw.charAt(0) === '/') return location.origin;
+  return raw.replace(/\/api\/patent-ai\/?$/, '');
 }
 function caseApiAvailable() { return !!(aiOnline && CFG.apiBase); }
 async function caseApi(method, path, body) {

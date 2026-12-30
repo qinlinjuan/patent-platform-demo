@@ -572,10 +572,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     </div>
     <div class="field">
       <label>导入素材文件<span class="hint">支持多选与拖拽；文本 / 表格 / 数据 / 网页 / Word / PDF / Excel / 图片</span></label>
+      <div class="file-note" id="prepEnvNote" style="display:none;background:#fff7e6;border:1px solid #f0c36d;color:#7a4b00;padding:9px 11px;border-radius:8px;line-height:1.7;margin:6px 0 8px">
+        ⚠ 当前页面不是本机代理页面（<span id="prepEnvOrigin"></span>）：浏览器安全策略禁止它访问本机 127.0.0.1:8787，因此 PDF / Word / Excel 无法解析。请打开本机同源入口 <a href="http://127.0.0.1:8787/" target="_blank" rel="noopener"><b>http://127.0.0.1:8787/</b></a>（先运行 server/start.bat）后重新导入；文本类与图片无需代理，可直接导入分析。
+      </div>
       <div class="drop-zone" id="prepDrop">
         <input type="file" id="prepFiles" multiple accept=".txt,.md,.markdown,.log,.csv,.tsv,.json,.xml,.yaml,.yml,.html,.htm,.docx,.pdf,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.svg" onchange="importPrepFiles()">
         <div class="drop-tip">可一次选择多个不同类型的文件，或把文件拖到本区域。单文件 ≤ 8 MB，单次 ≤ 20 个、合计 ≤ 30 MB。<br>
-        文本类（txt / md / csv / tsv / json / xml / html / yaml / 代码文本）在浏览器直接解析（自动识别 UTF-8 / GBK）；Word（.docx）/ PDF / Excel（.xlsx）由本机代理解析；旧版 .doc / .xls 请另存后再导入；图片作为附图素材收录（不做 OCR）。</div>
+        文本类（txt / md / csv / tsv / json / xml / html / yaml / 代码文本）在浏览器直接解析（自动识别 UTF-8 / GBK）；Word（.docx）/ PDF / Excel（.xlsx）由本机代理解析；PDF 无文字层（扫描件）时，本机自动尝试 Windows OCR 识别（最多 40 页，结果需人工核对）；旧版 .doc / .xls 请另存后再导入；单独上传的图片作为附图素材收录（不做 OCR）。</div>
       </div>
       <div class="file-note" id="prepFileNote">尚未导入文件。导入后会自动解析并分析内容，生成可供交底书与权利要求树使用的素材画像。</div>
     </div>
@@ -979,8 +982,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=3.22"></script>
-<script src="app.js?v=3.22"></script>
-<script src="ext-tools.js?v=3.22"></script>
+<script src="config.js?v=3.23"></script>
+<script src="app.js?v=3.23"></script>
+<script src="ext-tools.js?v=3.23"></script>
 </body>
 </html>

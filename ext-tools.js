@@ -1041,13 +1041,40 @@ function p0ImageInfo(file, ext) {
     } catch (e) { done({}); }
   });
 }
+function p0PrepBlockedLocal() {
+  try {
+    const loc = (typeof location !== 'undefined') ? location : null;
+    if (loc && /^https?:$/.test(loc.protocol) && loc.port === '8787') return false;
+    const raw = (typeof CFG !== 'undefined' && CFG.apiBase) ? String(CFG.apiBase) : '';
+    if (!raw || raw.charAt(0) === '/') return true;
+    const m = /^https?:\/\/([^\/:]+)/i.exec(raw);
+    return !!(m && /^(127\.0\.0\.1|localhost)$/i.test(m[1]));
+  } catch (e) { return false; }
+}
+function p0UpdatePrepEnvNote() {
+  const el = p0El('prepEnvNote');
+  if (!el) return;
+  const blocked = p0PrepBlockedLocal();
+  if (blocked) {
+    const origin = (typeof location !== 'undefined' && location.origin && location.origin !== 'null') ? location.origin : '本地文件';
+    const tg = p0El('prepEnvOrigin'); if (tg) tg.textContent = origin;
+    el.style.display = '';
+  } else {
+    el.style.display = 'none';
+  }
+}
 async function p0ServerExtract(file) {
-  const base = (typeof caseApiBase === 'function') ? caseApiBase() : '';
-  if (!base) throw new Error('未配置本机代理地址，无法解析 PDF / Word / Excel；请运行 server/start.bat 后刷新页面重试，或直接把文字粘贴到「技术材料」');
+  let base = (typeof caseApiBase === 'function') ? caseApiBase() : '';
+  if (!base && typeof CFG !== 'undefined' && CFG.apiBase && String(CFG.apiBase).charAt(0) === '/' && typeof location !== 'undefined') base = location.origin;
+  if (!base) throw new Error('未配置本机代理地址，无法解析 PDF / Word / Excel；请运行 server/start.bat 后打开 http://127.0.0.1:8787/ 重试，或直接把文字粘贴到「技术材料」');
+  if (p0PrepBlockedLocal()) {
+    const origin = (typeof location !== 'undefined' && location.origin && location.origin !== 'null') ? location.origin : '本地文件';
+    throw new Error('当前页面（' + origin + '）不是本机代理页面，浏览器禁止它访问本机 127.0.0.1:8787，因此 PDF / Word / Excel 无法解析。请打开 http://127.0.0.1:8787/ （先运行 server/start.bat）后重新导入；文本类与图片无需代理，可直接导入。');
+  }
   const b64 = await p0FileToBase64(file);
   let ctl = null, timer = null;
   try {
-    if (typeof AbortController !== 'undefined') { ctl = new AbortController(); timer = setTimeout(() => ctl.abort(), 45000); }
+    if (typeof AbortController !== 'undefined') { ctl = new AbortController(); timer = setTimeout(() => ctl.abort(), 200000); }
     const res = await fetch(base + '/api/extract', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: file.name, dataBase64: b64 }),
@@ -1059,10 +1086,10 @@ async function p0ServerExtract(file) {
     if (!j.ok) throw new Error(j.error || '文件解析失败');
     return j;
   } catch (e) {
-    if (e && (e.name === 'AbortError' || /aborted|timeout/i.test(String(e.message || '')))) throw new Error('解析超时（45 秒）：文件过大或结构异常，请拆分后重试或粘贴文字');
+    if (e && (e.name === 'AbortError' || /aborted|timeout/i.test(String(e.message || '')))) throw new Error('解析超时（200 秒）：文件过大、页数过多或为长扫描件，请拆分后重试或粘贴文字');
     if (e && /Failed to fetch|NetworkError|Load failed|fetch failed|ECONNREFUSED/i.test(String(e.message || ''))) {
       const host = base.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-      throw new Error('无法连接本机代理（' + host + '）：PDF / Word / Excel 解析需要本机代理运行（server/start.bat）；也可把文字直接粘贴到「技术材料」');
+      throw new Error('无法连接本机代理（' + host + '）：请确认代理已启动（运行 server/start.bat）且端口 8787 未被占用；若当前页面不是通过 http://127.0.0.1:8787/ 打开的，请改用该地址重试；也可把文字直接粘贴到「技术材料」');
     }
     throw e;
   } finally {
@@ -1136,18 +1163,20 @@ async function p0ProcessPrepFile(entry, file) {
     notes.push('已自动脱敏 ' + sc.count + ' 处疑似敏感串（' + sc.hits.join('；') + '）');
   }
   entry.text = text;
+  if (/OCR/i.test(method)) notes.push('该文件为扫描件/图片版 PDF，已由本机 OCR 识别，数字、符号与英文可能存在误识别，关键参数请对照原文核对');
   entry.chars = text.length;
   entry.encoding = encoding;
   entry.method = method;
   entry.meta = meta;
   entry.analysis = p0AnalyzeText(entry.name, text, { role, ext });
   const info = meta && meta.pages ? (meta.pages + ' 页 · ') : (meta && meta.rows ? (meta.rows + ' 行 · ') : '');
-  entry.statusText = (entry.status === 'warn' ? '已解析（有提示）' : '已解析') + ' · ' + info + text.length.toLocaleString('en-US') + ' 字';
+  entry.statusText = (entry.status === 'warn' ? '已解析（有提示）' : '已解析') + ' · ' + info + text.length.toLocaleString('en-US') + ' 字' + ((meta && meta.ocr) ? ' · OCR 识别' : '');
   if (text.length < 40) notes.push('提取文本较短（' + text.length + ' 字），可能解析不完整');
   entry.note = notes.join('；');
   return entry;
 }
 async function importPrepFiles(fileList) {
+  p0UpdatePrepEnvNote();
   const input = p0El('prepFiles');
   let files = [];
   if (fileList && typeof fileList !== 'string' && fileList.length != null) files = Array.from(fileList);
@@ -1180,6 +1209,7 @@ async function importPrepFiles(fileList) {
     const dup = p0PrepFiles.find(x => x.name === name && x.size === entry.size && (x.status === 'ok' || x.status === 'warn' || x.status === 'parsing' || x.status === 'pending' || x.status === 'queued'));
     if (dup) { entry.status = 'skip'; entry.statusText = '已跳过'; entry.error = '重复文件：同名同大小已在列表中（如需重新解析请先移除原文件）'; p0PrepFiles.push(entry); skipN++; continue; }
     totalBytes += entry.size;
+    entry._file = f; // 保留原始文件引用，便于“重新分析全部素材”时重试代理类失败
     entry.status = 'queued'; entry.statusText = '排队中';
     p0PrepFiles.push(entry);
     queue.push([entry, f]);
@@ -1229,9 +1259,29 @@ function clearPrepFiles() {
   p0SetNote('prepFileNote', '已清空导入文件。可重新选择文件（支持批量、多类型）。');
   toast('已清空已导入文件');
 }
-function refreshPrepAnalysis() {
+async function p0RetryFailedFiles() {
+  const list = (p0PrepFiles || []).filter(f => f.status === 'fail' && f._file && /代理|HTTP|超时|无法解析|返回内容/.test(f.error || ''));
+  let okN = 0;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    e.status = 'parsing'; e.statusText = '解析中…'; e.error = '';
+    p0RenderPrepFiles();
+    try { await p0ProcessPrepFile(e, e._file); okN++; }
+    catch (err) { e.status = 'fail'; e.statusText = '解析失败'; e.error = (err && err.message) || '解析失败'; }
+    p0RenderPrepFiles();
+    p0RefreshPrepAnalysis();
+  }
+  return okN;
+}
+async function refreshPrepAnalysis() {
+  p0UpdatePrepEnvNote();
+  let retried = 0;
+  try { retried = await p0RetryFailedFiles(); } catch (e) { /* ignore */ }
   const agg = p0RefreshPrepAnalysis();
-  toast(agg && agg.totalChars ? ('已重新分析：' + agg.totalChars + ' 字素材，' + agg.gaps.length + ' 条缺口提示') : '暂无可分析的素材（请填写技术材料或导入文件）');
+  updatePrepScrubNote();
+  if (retried) p0SetNote('prepFileNote', '已重新解析 ' + retried + ' 个此前失败的文件（仍失败的文件保留原因，见下方列表）。');
+  const baseMsg = agg && agg.totalChars ? ('已重新分析：' + agg.totalChars + ' 字素材，' + agg.gaps.length + ' 条缺口提示') : '暂无可分析的素材（请填写技术材料或导入文件）';
+  toast((retried ? '已重试解析 ' + retried + ' 个失败文件；' : '') + baseMsg);
 }
 function p0RefreshPrepAnalysis() {
   const agg = p0AggregatePrepAnalysis();
@@ -1305,9 +1355,14 @@ function p0AnalyzeText(name, text, ctx) {
   const src = String(text || '').slice(0, 60000);
   const lines = src.split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
   let title = '';
-  for (let i = 0; i < Math.min(lines.length, 14); i++) {
-    const l = lines[i].replace(/^#+\s*/, '').trim();
-    if (l.length >= 4 && l.length <= 52 && !/^(摘要|abstract|目录|权利要求书|说明书|技术交底书)$/i.test(l)) { title = l; break; }
+  const invM = /发明名称\s*[:：]?\s*([^\n]{4,52})/.exec(src);
+  if (invM && invM[1].trim()) title = invM[1].trim();
+  if (!title) {
+    for (let i = 0; i < Math.min(lines.length, 14); i++) {
+      const l = lines[i].replace(/^#+\s*/, '').trim();
+      if (/^【第\s*\d+\s*页】$/.test(l)) continue;
+      if (l.length >= 4 && l.length <= 52 && !/^(摘要|abstract|目录|权利要求书|说明书|技术交底书)$/i.test(l)) { title = l; break; }
+    }
   }
   if (!title) title = String(name || '').replace(/\.[^.]+$/, '');
   const secDefs = [
@@ -1382,6 +1437,8 @@ function p0AnalyzeText(name, text, ctx) {
     if (l.length < 6 || l.length > 170) return;
     if (/^[\d.\s\|\-—–]+$/.test(l)) return;
     if (lineBoilerRe.test(l)) return;
+    if (/^【第\s*\d+\s*页】$/.test(l)) return;
+    if (/^(?:[（(]\s*\d{1,2}\s*[)）])?\s*(?:中华人民共和国|发明专利申请|申请公布|申请号|申请日|申请人|发明人|专利代理机构|代理人|摘要|权利要求书\d|说明书\d|附图\d|地址)/.test(l)) return;
     const isStep = stepRe.test(l) || leadRe.test(l) || (verbRe.test(l) && l.length <= 110);
     if (!isStep) return;
     if (steps.some(x => x.indexOf(l.slice(0, 24)) >= 0 || l.indexOf(x.slice(0, 24)) >= 0)) return;
@@ -1868,6 +1925,7 @@ function initP0() {
     if (p0PrepManualTimer) clearTimeout(p0PrepManualTimer);
     p0PrepManualTimer = setTimeout(() => { try { p0RenderPrepFiles(); p0RefreshPrepAnalysis(); } catch (e) {} }, 350);
   });
+  p0UpdatePrepEnvNote();
   p0RenderPrepFiles();
   p0RefreshPrepAnalysis();
   const di = p0El('draftIdea'); if (di) di.addEventListener('input', () => updateDraftScrubNote());
