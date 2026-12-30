@@ -67,7 +67,22 @@ function p0ScrubFieldAndNote(fieldId, noteId, apply) {
   return r;
 }
 function p0SetNote(id, txt) { const el = p0El(id); if (el) el.textContent = txt; }
-function updatePrepScrubNote() { p0ScrubFieldAndNote('prepMaterial', 'prepScrubNote', false); }
+function updatePrepScrubNote() {
+  const v = valOf('prepMaterial');
+  const parts = [];
+  if (v) {
+    const r = scrubSecrets(v);
+    parts.push(r.count ? ('已填手动材料：检测到 ' + r.count + ' 处疑似敏感串（' + r.hits.join('；') + '），生成前会自动脱敏') : '已填手动材料：未检测到敏感串');
+  }
+  const files = (p0PrepFiles || []);
+  if (files.length) {
+    const txtN = files.filter(f => f.text).length;
+    const failN = files.filter(f => f.status === 'fail' || f.status === 'skip').length;
+    const scN = files.reduce((n, f) => n + ((f.scrub && f.scrub.count) || 0), 0);
+    parts.push('已导入 ' + files.length + ' 个文件（可解析 ' + txtN + ' 个' + (failN ? '，失败/跳过 ' + failN + ' 个' : '') + '）：' + (scN ? ('已自动脱敏 ' + scN + ' 处敏感串') : '未检测到敏感串'));
+  }
+  p0SetNote('prepScrubNote', parts.join('；') || '生成前会自动检测 API key、密码赋值、内网 IP 等敏感串并脱敏。');
+}
 function updateDraftScrubNote() { p0ScrubFieldAndNote('draftIdea', 'draftScrubNote', false); }
 
 /* ============================================================
@@ -900,56 +915,812 @@ function p0OnDone(kind, text, ret, userContent) {
     else if (kind === 'assessment') { /* 由检索分支负责展示 */ }
   } catch (e) { console.warn('p0OnDone', e); }
 }
-async function importPrepFiles() {
-  const input = p0El('prepFiles');
-  const files = Array.from((input && input.files) || []);
-  if (!files.length) return;
-  const target = p0El('prepMaterial');
-  const notes = [];
-  let added = 0;
-  for (const f of files) {
-    const ext = (f.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+/* ============================================================
+   七-2、交底素材文件导入（批量 / 多类型）与自动分析
+   ============================================================ */
+const P0_PREP_TYPES = {
+  txt: { role: 'text', label: 'TXT' }, md: { role: 'text', label: 'MD' }, markdown: { role: 'text', label: 'MD' },
+  log: { role: 'text', label: 'LOG' }, r: { role: 'text', label: 'R' }, py: { role: 'text', label: 'PY' },
+  csv: { role: 'table', label: 'CSV' }, tsv: { role: 'table', label: 'TSV' },
+  json: { role: 'data', label: 'JSON' }, xml: { role: 'data', label: 'XML' }, yaml: { role: 'data', label: 'YAML' }, yml: { role: 'data', label: 'YAML' },
+  html: { role: 'markup', label: 'HTML' }, htm: { role: 'markup', label: 'HTML' },
+  docx: { role: 'doc', label: 'Word' }, pdf: { role: 'pdf', label: 'PDF' }, xlsx: { role: 'table', label: 'Excel' },
+  png: { role: 'image', label: 'PNG' }, jpg: { role: 'image', label: 'JPG' }, jpeg: { role: 'image', label: 'JPEG' },
+  webp: { role: 'image', label: 'WEBP' }, bmp: { role: 'image', label: 'BMP' }, svg: { role: 'image', label: 'SVG' }
+};
+const P0_PREP_EXT_HINT = {
+  doc: '旧版 .doc 无法直接解析，请在 Word 中另存为 .docx 或 PDF 后再导入',
+  xls: '旧版 .xls 无法直接解析，请另存为 .xlsx 或 .csv 后再导入',
+  ppt: '演示文稿 .ppt 不支持，请另存为 PDF 或复制文字粘贴',
+  pptx: '演示文稿 .pptx 暂不支持，请另存为 PDF 或复制文字粘贴',
+  zip: '压缩包请解压后，导入其中的文件', rar: '压缩包请解压后，导入其中的文件', '7z': '压缩包请解压后，导入其中的文件',
+  tif: 'TIFF 图片暂不支持，请转为 PNG / JPG', tiff: 'TIFF 图片暂不支持，请转为 PNG / JPG',
+  wps: 'WPS 文档请另存为 .docx 或 PDF', et: 'WPS 表格请另存为 .xlsx 或 CSV', dps: 'WPS 演示请另存为 PDF'
+};
+const P0_PREP_MAX_FILES = 20;
+const P0_PREP_MAX_FILE = 8 * 1024 * 1024;
+const P0_PREP_MAX_TOTAL = 30 * 1024 * 1024;
+const P0_PREP_ROLE_LABEL = { text: '文本', table: '表格', data: '数据', markup: '网页', doc: 'Word 文档', pdf: 'PDF 文档', image: '图片' };
+let p0PrepFiles = [];
+let p0PrepAnalysis = null;
+let p0PrepIdSeq = 0;
+let p0PrepManualTimer = null;
+
+function p0FmtSize(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(2) + ' MB';
+}
+function p0PrepExt(name) {
+  const m = /\.[^.\\/]+$/.exec(String(name || ''));
+  return m ? m[0].toLowerCase().slice(1) : '';
+}
+function p0DecodeTextBuffer(buf) {
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf || []);
+  if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return { text: new TextDecoder('utf-8').decode(u8.subarray(3)), encoding: 'UTF-8 BOM' };
+  if (u8.length >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(u8.subarray(2)), encoding: 'UTF-16LE' };
+  if (u8.length >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(u8.subarray(2)), encoding: 'UTF-16BE' };
+  try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(u8), encoding: 'UTF-8' }; } catch (e) { /* 非 UTF-8 */ }
+  const encs = ['gb18030', 'gbk'];
+  for (let i = 0; i < encs.length; i++) {
     try {
-      if (f.size > 8 * 1024 * 1024) throw new Error('超过 8 MB');
-      if (ext === '.pdf') throw new Error('PDF 请先转文本后粘贴到素材框');
-      let text = '';
-      if (ext === '.docx') {
-        if (!caseApiAvailable()) throw new Error('docx 自动提取需要本机代理（或粘贴文本）');
-        const b64 = await fileToBase64(f);
-        const res = await fetch(caseApiBase() + '/api/extract', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name, dataBase64: b64 }) });
-        const j = await res.json();
-        if (!j.ok) throw new Error(j.error || 'docx 提取失败');
-        text = j.text || '';
-      } else if (['.txt', '.md', '.csv', '.json', '.html', '.htm'].indexOf(ext) >= 0) {
-        text = await f.text();
-      } else throw new Error('暂不支持该格式');
-      text = String(text || '').trim();
-      if (!text) throw new Error('未提取到文本');
-      if (target) target.value = (target.value ? target.value + '\n' : '') + text.slice(0, 20000);
-      notes.push(f.name + ' → 技术材料');
-      added++;
-    } catch (e) { notes.push(f.name + '：' + e.message); }
+      const t = new TextDecoder(encs[i]).decode(u8);
+      const bad = (t.match(/\uFFFD/g) || []).length;
+      if (t && (bad === 0 || bad / Math.max(1, t.length) < 0.03)) return { text: t, encoding: encs[i].toUpperCase() };
+    } catch (e) { /* 浏览器不支持该编码 */ }
   }
-  input.value = '';
-  p0SetNote('prepFileNote', notes.join('；') || '未导入任何文件');
+  return { text: new TextDecoder('utf-8').decode(u8), encoding: 'UTF-8（含无法识别字符）' };
+}
+function p0HtmlToText(html) {
+  const s = String(html || '');
+  try {
+    if (typeof DOMParser !== 'undefined') {
+      const doc = new DOMParser().parseFromString(s, 'text/html');
+      const bad = doc.querySelectorAll('script,style,noscript,template,svg');
+      for (let i = 0; i < bad.length; i++) bad[i].remove();
+      const body = doc.body;
+      const t = body ? (body.innerText || body.textContent || '') : '';
+      if (t) return String(t).replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+  } catch (e) { /* 回退正则 */ }
+  return s.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h\d|section)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+    .replace(/[ \t]+/g, ' ').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function p0FileArrayBuffer(file) {
+  if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    try {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error('读取文件失败（文件可能已被移动或无权访问）'));
+      r.readAsArrayBuffer(file);
+    } catch (e) { reject(new Error('当前浏览器无法读取该文件')); }
+  });
+}
+function p0FileToBase64(file) {
+  if (typeof fileToBase64 === 'function') return fileToBase64(file);
+  return new Promise((resolve, reject) => {
+    try {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ''));
+      r.onerror = () => reject(new Error('读取文件失败'));
+      r.readAsDataURL(file);
+    } catch (e) { reject(new Error('当前浏览器无法读取该文件')); }
+  });
+}
+function p0ImageInfo(file, ext) {
+  return new Promise(resolve => {
+    const done = info => resolve(info || {});
+    try {
+      const fr = new FileReader();
+      fr.onload = () => {
+        const dataUrl = String(fr.result || '');
+        if (ext === 'svg') {
+          try {
+            const txt = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+            const wm = /<svg[^>]*\swidth\s*=\s*["']?([\d.]+)/i.exec(txt);
+            const hm = /<svg[^>]*\sheight\s*=\s*["']?([\d.]+)/i.exec(txt);
+            const vb = /viewBox\s*=\s*["']([\d.\s-]+)["']/i.exec(txt);
+            let w = wm ? Math.round(Number(wm[1])) : 0, h = hm ? Math.round(Number(hm[1])) : 0;
+            if ((!w || !h) && vb) { const p = vb[1].trim().split(/[\s,]+/); w = w || Math.round(Number(p[2]) || 0); h = h || Math.round(Number(p[3]) || 0); }
+            return done({ dataUrl, width: w || 0, height: h || 0 });
+          } catch (e) { return done({ dataUrl, width: 0, height: 0 }); }
+        }
+        if (typeof Image !== 'undefined') {
+          const img = new Image();
+          img.onload = () => done({ dataUrl, width: img.naturalWidth || img.width || 0, height: img.naturalHeight || img.height || 0 });
+          img.onerror = () => done({ dataUrl, width: 0, height: 0 });
+          img.src = dataUrl;
+        } else done({ dataUrl, width: 0, height: 0 });
+      };
+      fr.onerror = () => done({});
+      fr.readAsDataURL(file);
+    } catch (e) { done({}); }
+  });
+}
+async function p0ServerExtract(file) {
+  const base = (typeof caseApiBase === 'function') ? caseApiBase() : '';
+  if (!base) throw new Error('未配置本机代理地址，无法解析 PDF / Word / Excel；请运行 server/start.bat 后刷新页面重试，或直接把文字粘贴到「技术材料」');
+  const b64 = await p0FileToBase64(file);
+  let ctl = null, timer = null;
+  try {
+    if (typeof AbortController !== 'undefined') { ctl = new AbortController(); timer = setTimeout(() => ctl.abort(), 45000); }
+    const res = await fetch(base + '/api/extract', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: file.name, dataBase64: b64 }),
+      signal: ctl ? ctl.signal : undefined
+    });
+    if (!res.ok) throw new Error('本机代理返回 HTTP ' + res.status + '（请确认代理已更新到 v3.22 并重启）');
+    const j = await res.json().catch(() => null);
+    if (!j) throw new Error('本机代理返回内容无法解析（可能为旧版代理，请更新 server 目录并重启）');
+    if (!j.ok) throw new Error(j.error || '文件解析失败');
+    return j;
+  } catch (e) {
+    if (e && (e.name === 'AbortError' || /aborted|timeout/i.test(String(e.message || '')))) throw new Error('解析超时（45 秒）：文件过大或结构异常，请拆分后重试或粘贴文字');
+    if (e && /Failed to fetch|NetworkError|Load failed|fetch failed|ECONNREFUSED/i.test(String(e.message || ''))) {
+      const host = base.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      throw new Error('无法连接本机代理（' + host + '）：PDF / Word / Excel 解析需要本机代理运行（server/start.bat）；也可把文字直接粘贴到「技术材料」');
+    }
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+function p0ValidatePrepFile(file, totalBytes) {
+  const name = String((file && file.name) || '未命名文件');
+  const ext = p0PrepExt(name);
+  const size = Number((file && file.size) || 0);
+  const spec = P0_PREP_TYPES[ext];
+  if (!spec) {
+    const hint = P0_PREP_EXT_HINT[ext];
+    return { ok: false, ext, error: hint || ('不支持的文件格式' + (ext ? ' .' + ext : '（无扩展名）') + '；支持：txt / md / csv / tsv / json / xml / yaml / html / docx / pdf / xlsx / png / jpg / webp / bmp / svg') };
+  }
+  if (!size) return { ok: false, ext, role: spec.role, label: spec.label, error: '文件为空（0 字节）' };
+  if (size > P0_PREP_MAX_FILE) return { ok: false, ext, role: spec.role, label: spec.label, error: '文件大小 ' + p0FmtSize(size) + ' 超过单文件 8 MB 上限' };
+  if (Number(totalBytes || 0) + size > P0_PREP_MAX_TOTAL) return { ok: false, ext, role: spec.role, label: spec.label, error: '本次导入合计将超过 30 MB 上限，请分批导入' };
+  return { ok: true, ext, role: spec.role, label: spec.label };
+}
+async function p0ProcessPrepFile(entry, file) {
+  const ext = entry.ext, role = entry.role;
+  entry.status = 'ok';
+  if (role === 'image') {
+    const info = await p0ImageInfo(file, ext);
+    entry.dataUrl = info.dataUrl || '';
+    entry.imageInfo = { width: info.width || 0, height: info.height || 0 };
+    entry.chars = 0;
+    entry.status = 'ok';
+    entry.statusText = '已收录为附图素材' + (entry.imageInfo.width ? '（' + entry.imageInfo.width + '×' + entry.imageInfo.height + '）' : '');
+    entry.note = '图片不做 OCR 文字识别，仅作为附图素材；「带入初稿生成」时会一并带入为参考附图。';
+    entry.analysis = { title: entry.name, keywords: [], sections: [], fieldHits: [], steps: [], problems: [], parameters: [], indicators: [], materials: [], figures: [], patents: [], numbers: 0 };
+    return entry;
+  }
+  let text = '', encoding = '', method = '', meta = null;
+  const notes = [];
+  if (role === 'doc' || role === 'pdf' || (role === 'table' && ext === 'xlsx')) {
+    const r = await p0ServerExtract(file);
+    text = String(r.text || '');
+    method = r.method || (ext === 'pdf' ? 'pdf 文本提取' : ext === 'docx' ? 'docx 自动提取' : 'xlsx 表格提取');
+    meta = r.meta || null;
+    encoding = '服务端提取';
+  } else {
+    const buf = await p0FileArrayBuffer(file);
+    const dec = p0DecodeTextBuffer(buf);
+    text = dec.text;
+    encoding = dec.encoding;
+    if (role === 'markup') { text = p0HtmlToText(text); method = '浏览器解析 HTML 正文'; }
+    else if (ext === 'json') {
+      try { JSON.parse(text); method = 'JSON 语法校验通过'; }
+      catch (e) {
+        entry.status = 'warn';
+        notes.push('JSON 语法校验未通过（' + String(e.message || '').slice(0, 40) + '），已按纯文本读取');
+        method = 'JSON 按纯文本读取';
+      }
+    } else if (role === 'table') {
+      const ls = text.split('\n').filter(l => l.trim());
+      const useTab = ext === 'tsv' || (ls[0] && ls[0].indexOf('\t') >= 0 && ls[0].indexOf(',') < 0);
+      const sep = useTab ? '\t' : ',';
+      const cols = ls.slice(0, 200).reduce((m, l) => Math.max(m, l.split(sep).length), 0);
+      meta = { rows: ls.length, cols };
+      method = '表格文本解析（约 ' + ls.length + ' 行 × ' + cols + ' 列）';
+    } else method = '浏览器文本读取';
+  }
+  text = String(text || '').replace(/\u0000/g, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+  if (!text) throw new Error('未提取到文本内容（文件可能为空、已加密或为纯图片扫描件）');
+  const sc = scrubSecrets(text);
+  if (sc.count) {
+    text = sc.text;
+    entry.scrub = { count: sc.count, hits: sc.hits };
+    notes.push('已自动脱敏 ' + sc.count + ' 处疑似敏感串（' + sc.hits.join('；') + '）');
+  }
+  entry.text = text;
+  entry.chars = text.length;
+  entry.encoding = encoding;
+  entry.method = method;
+  entry.meta = meta;
+  entry.analysis = p0AnalyzeText(entry.name, text, { role, ext });
+  const info = meta && meta.pages ? (meta.pages + ' 页 · ') : (meta && meta.rows ? (meta.rows + ' 行 · ') : '');
+  entry.statusText = (entry.status === 'warn' ? '已解析（有提示）' : '已解析') + ' · ' + info + text.length.toLocaleString('en-US') + ' 字';
+  if (text.length < 40) notes.push('提取文本较短（' + text.length + ' 字），可能解析不完整');
+  entry.note = notes.join('；');
+  return entry;
+}
+async function importPrepFiles(fileList) {
+  const input = p0El('prepFiles');
+  let files = [];
+  if (fileList && typeof fileList !== 'string' && fileList.length != null) files = Array.from(fileList);
+  else if (input && input.files) files = Array.from(input.files);
+  if (input) { try { input.value = ''; } catch (e) { /* ignore */ } }
+  if (!files.length) return { ok: 0, fail: 0, skipped: 0 };
+  if (files.length > P0_PREP_MAX_FILES) {
+    files.slice(P0_PREP_MAX_FILES).forEach(f => {
+      p0PrepFiles.push({
+        id: 'pf-' + (++p0PrepIdSeq), name: String((f && f.name) || '未命名文件'), ext: p0PrepExt(f && f.name), size: Number((f && f.size) || 0),
+        role: 'unknown', typeLabel: '—', status: 'fail', statusText: '校验失败', addedAt: p0NowIso(),
+        error: '超出单次 ' + P0_PREP_MAX_FILES + ' 个文件上限，请分批导入'
+      });
+    });
+    files = files.slice(0, P0_PREP_MAX_FILES);
+  }
+  let totalBytes = p0PrepFiles.reduce((n, f) => n + ((f.status !== 'fail' && f.status !== 'skip') ? (f.size || 0) : 0), 0);
+  const queue = [];
+  let okN = 0, failN = 0, skipN = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const name = String((f && f.name) || '未命名文件');
+    const v = p0ValidatePrepFile(f, totalBytes);
+    const entry = {
+      id: 'pf-' + (++p0PrepIdSeq), name, ext: v.ext || p0PrepExt(name), size: Number((f && f.size) || 0),
+      role: v.role || 'unknown', typeLabel: v.label || (v.ext ? v.ext.toUpperCase() : '—'),
+      status: 'pending', statusText: '待解析', addedAt: p0NowIso()
+    };
+    if (!v.ok) { entry.status = 'fail'; entry.statusText = '校验失败'; entry.error = v.error; p0PrepFiles.push(entry); failN++; continue; }
+    const dup = p0PrepFiles.find(x => x.name === name && x.size === entry.size && (x.status === 'ok' || x.status === 'warn' || x.status === 'parsing' || x.status === 'pending' || x.status === 'queued'));
+    if (dup) { entry.status = 'skip'; entry.statusText = '已跳过'; entry.error = '重复文件：同名同大小已在列表中（如需重新解析请先移除原文件）'; p0PrepFiles.push(entry); skipN++; continue; }
+    totalBytes += entry.size;
+    entry.status = 'queued'; entry.statusText = '排队中';
+    p0PrepFiles.push(entry);
+    queue.push([entry, f]);
+  }
+  p0RenderPrepFiles();
+  p0RenderPrepAnalysis();
+  for (let q = 0; q < queue.length; q++) {
+    const entry = queue[q][0], f = queue[q][1];
+    entry.status = 'parsing'; entry.statusText = '解析中…';
+    p0RenderPrepFiles();
+    try {
+      await p0ProcessPrepFile(entry, f);
+      okN++;
+    } catch (e) {
+      entry.status = 'fail';
+      entry.statusText = '解析失败';
+      entry.error = (e && e.message) || '解析失败';
+      failN++;
+    }
+    p0RenderPrepFiles();
+    p0RefreshPrepAnalysis();
+  }
+  p0RenderPrepFiles();
+  p0RefreshPrepAnalysis();
   updatePrepScrubNote();
-  toast(added ? ('已导入 ' + added + ' 个文件') : '未导入文件');
-  if (added && !valOf('prepMaterial').match(/数据|结果|线性/)) { /* 无操作，仅提示 */ }
+  const sum = '本次处理 ' + files.length + ' 个文件：成功 ' + okN + '，失败 ' + failN + (skipN ? '，跳过重复 ' + skipN : '');
+  p0SetNote('prepFileNote', sum + '。' + (failN ? '失败原因见下方「已导入文件与解析状态」；' : '') + '已自动解析并生成素材分析结果。');
+  toast(sum + (failN ? '（详情见导入列表）' : ''));
+  return { ok: okN, fail: failN, skipped: skipN };
+}
+function removePrepFile(id) {
+  const i = p0PrepFiles.findIndex(f => f.id === id);
+  if (i < 0) return;
+  const nm = p0PrepFiles[i].name;
+  p0PrepFiles.splice(i, 1);
+  p0RenderPrepFiles();
+  p0RefreshPrepAnalysis();
+  updatePrepScrubNote();
+  toast('已移除：' + nm);
+}
+function clearPrepFiles() {
+  if (!p0PrepFiles.length) { toast('没有已导入文件'); return; }
+  p0PrepFiles = [];
+  p0RenderPrepFiles();
+  p0RefreshPrepAnalysis();
+  updatePrepScrubNote();
+  p0SetNote('prepFileNote', '已清空导入文件。可重新选择文件（支持批量、多类型）。');
+  toast('已清空已导入文件');
+}
+function refreshPrepAnalysis() {
+  const agg = p0RefreshPrepAnalysis();
+  toast(agg && agg.totalChars ? ('已重新分析：' + agg.totalChars + ' 字素材，' + agg.gaps.length + ' 条缺口提示') : '暂无可分析的素材（请填写技术材料或导入文件）');
+}
+function p0RefreshPrepAnalysis() {
+  const agg = p0AggregatePrepAnalysis();
+  p0RenderPrepAnalysis();
+  return agg;
+}
+function p0RenderPrepFiles() {
+  const box = p0El('prepFilesList');
+  const badge = p0El('prepFilesBadge');
+  if (!box) return;
+  const files = p0PrepFiles || [];
+  if (badge) badge.textContent = files.length + ' 个文件';
+  if (!files.length) {
+    box.innerHTML = '<div class="empty-state" style="padding:18px">尚无导入文件。可在上方选择文件（支持批量、多类型），导入后会逐文件显示校验与解析结果。</div>';
+    return;
+  }
+  const cnt = { ok: 0, warn: 0, fail: 0, other: 0 };
+  files.forEach(f => {
+    if (f.status === 'ok') cnt.ok++;
+    else if (f.status === 'warn') cnt.warn++;
+    else if (f.status === 'fail' || f.status === 'skip') cnt.fail++;
+    else cnt.other++;
+  });
+  let h = '<div class="pfile-summary">共 <b>' + files.length + '</b> 个文件：解析成功 <b>' + cnt.ok + '</b> · 有提示 <b>' + cnt.warn + '</b> · 失败/跳过 <b>' + cnt.fail + '</b>' + (cnt.other ? ' · 处理中 <b>' + cnt.other + '</b>' : '') + '</div>';
+  files.forEach(f => {
+    const stCls = f.status === 'ok' ? 'ok' : (f.status === 'warn' ? 'warn' : (f.status === 'fail' ? 'fail' : (f.status === 'skip' ? 'skip' : 'busy')));
+    const stTxt = f.statusText || f.status;
+    h += '<div class="pfile ' + stCls + '">';
+    h += '<div class="pfile-head"><span class="pfile-type">' + esc(f.typeLabel || String(f.ext || '').toUpperCase()) + '</span>' +
+      '<span class="pfile-name" title="' + esc(f.name) + '">' + esc(f.name) + '</span>' +
+      '<span class="pfile-size">' + p0FmtSize(f.size) + '</span>' +
+      '<span class="pfile-status ' + stCls + '">' + esc(stTxt) + '</span>' +
+      '<button class="btn sm ghost" type="button" onclick="removePrepFile(\'' + esc(String(f.id || '')) + '\')">移除</button></div>';
+    if (f.error) h += '<div class="pfile-err">✕ ' + esc(f.error) + '</div>';
+    if (f.note) h += '<div class="pfile-note-txt">' + esc(f.note) + '</div>';
+    const a = f.analysis;
+    if (a && (f.text || f.role === 'image')) {
+      const chips = [];
+      if (f.method) chips.push(f.method);
+      if (f.encoding && f.encoding !== '服务端提取') chips.push(f.encoding);
+      if (a.keywords && a.keywords.length) chips.push('关键词 ' + a.keywords.length);
+      if (a.parameters && a.parameters.length) chips.push('参数 ' + a.parameters.length);
+      if (a.indicators && a.indicators.length) chips.push('指标 ' + a.indicators.length);
+      if (a.steps && a.steps.length) chips.push('步骤 ' + a.steps.length);
+      if (a.patents && a.patents.length) chips.push('专利号 ' + a.patents.length);
+      if (chips.length) h += '<div class="pfile-chips">' + chips.map(x => '<span class="pchip">' + esc(x) + '</span>').join('') + '</div>';
+    }
+    if (f.dataUrl) h += '<div class="pfile-img"><img src="' + esc(f.dataUrl) + '" alt="附图素材预览"></div>';
+    if (f.text) {
+      h += '<details class="pfile-detail"><summary>查看解析原文（共 ' + f.chars + ' 字，显示前 ' + Math.min(1500, f.chars) + ' 字）</summary>' +
+        '<pre class="pfile-pre">' + esc(f.text.slice(0, 1500)) + (f.chars > 1500 ? '\n…（其余省略）' : '') + '</pre></details>';
+    }
+    h += '</div>';
+  });
+  box.innerHTML = h;
+}
+
+/* ---------- 自动分析（确定性规则，不调用模型） ---------- */
+function p0DedupeBy(arr, keyFn) {
+  const seen = new Set();
+  const out = [];
+  (arr || []).forEach(x => {
+    const k = keyFn(x);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(x);
+  });
+  return out;
+}
+function p0AnalyzeText(name, text, ctx) {
+  const src = String(text || '').slice(0, 60000);
+  const lines = src.split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
+  let title = '';
+  for (let i = 0; i < Math.min(lines.length, 14); i++) {
+    const l = lines[i].replace(/^#+\s*/, '').trim();
+    if (l.length >= 4 && l.length <= 52 && !/^(摘要|abstract|目录|权利要求书|说明书|技术交底书)$/i.test(l)) { title = l; break; }
+  }
+  if (!title) title = String(name || '').replace(/\.[^.]+$/, '');
+  const secDefs = [
+    ['技术领域', /技术领域|所属技术领域/],
+    ['背景技术', /背景技术|现有技术|研究背景|背景/],
+    ['发明内容', /发明内容|技术方案|发明目的|发明所要解决|发明目的/],
+    ['有益效果', /有益效果|技术效果|实验效果/],
+    ['具体实施方式', /具体实施方式|实施例|实施方式|实验方法|材料与方法|检测方法|方法与步骤/],
+    ['附图说明', /附图说明|附图/],
+    ['权利要求', /权利要求/],
+    ['摘要', /摘要|Abstract/i],
+    ['实验结果', /实验结果|结果与分析|数据与结果|检测结果|评价结果|结论|Results/i],
+    ['参考文献', /参考文献|References/i]
+  ];
+  const sections = [];
+  secDefs.forEach(([label, re]) => { if (re.test(src)) sections.push(label); });
+  const fieldHits = [];
+  try {
+    const d = (CFG.domains || {})[currentDomain];
+    String((d && d.keywordsZh) || '').split(/[,，、;；]/).map(x => x.trim()).filter(x => x.length >= 2).forEach(k => {
+      if (src.indexOf(k) >= 0 && fieldHits.indexOf(k) < 0) fieldHits.push(k);
+    });
+  } catch (e) { /* ignore */ }
+  // 公文 / 审查意见套话过滤：避免行政用语进入关键词、步骤与指标（技术内容以原文为准）
+  const kwBoilerRe = /专利|申请|文件|规定|权利|知识|产权|通知书|审查|代理|期限|撤回|缴费|费用|盖章|签章|附件|页数|份数|编号|审查员|对比文件|公开号|公告号/;
+  const lineBoilerRe = /申请号|申请日|申请人|审查员|审查意见|审查针对|结论性意见|申请文件|通知书|知识产权局|国家知识|代理机构|代理师|专利代理|发文日|发文序号|签章|盖章|纸件申请|电子申请|邮政编码|邮编|联系电话|电子邮箱|主分类|分类号|视为撤回|缴费|费用|专利法实施细则|发明名称|发明创造名称|补正/;
+  const kwStripRe = /中华人民共和国|国家知识产权局|知识产权局|专利法实施细则|专利法|审查意见通知书|审查意见|实质审查|初步审查|恢复权利|视为撤回|专利代理机构|代理机构|代理师|审查员|申请人|申请号|申请日|申请文件|发明创造名称|发明名称|发文日|发文序号|权利要求书|权利要求|说明书|摘要|附图|签章|盖章|缴费|费用|期限|补正|受理|不符合|形式提交|电子申请|纸件申请|请求|退还|可以|对比文件|本申请|本领域技术人员|领域技术人员|技术人员|技术方案|电子专利申请|通过电子|专利局|公开了|公开|条第|条款|当通过/g;
+  const kwGeneric = new Set(['技术', '数据', '测试', '结果', '方法', '系统', '装置', '报告', '文件', '完整', '英文', '通过', '进行', '用于', '包括', '所述', '其中', '以及', '同时', '分别', '优选', '进一步', '本发明', '本申请', '一种', '涉及', '提供', '实现', '基于', '相关', '不同', '多个', '至少', '问题', '内容', '情况', '方式', '过程', '步骤', '可以', '需要', '具有', '采用', '使用', '得到', '获得', '确定', '判断', '中文', '版本', '说明']);
+  // 关键词：中文 n-gram 词频 + 英文词频
+  const stopChars = '的了和与及或是在为对中上下把被将以该其此所由从到至但而且并则即也都还就又很更最可会要应需须未已经之本该些个一';
+  const freq = new Map();
+  const kwSrc = src.split('\n').filter(l => !/(?:地\s*址|邮编|邮政编码|联系电话|电话\s*[:：]|电子邮箱|@|https?:\/\/|北京市|海淀区|路\s*\d+\s*号)/.test(l)).join('\n').replace(kwStripRe, ' ');
+  const runs = kwSrc.match(/[\u4e00-\u9fff]{2,}/g) || [];
+  runs.forEach(run => {
+    const maxN = Math.min(5, run.length);
+    for (let n = 2; n <= maxN; n++) {
+      for (let i = 0; i + n <= run.length; i++) {
+        const g = run.slice(i, i + n);
+        let bad = false;
+        for (let k = 0; k < g.length; k++) { if (stopChars.indexOf(g[k]) >= 0) { bad = true; break; } }
+        if (bad) continue;
+        if (kwBoilerRe.test(g)) continue;
+        freq.set(g, (freq.get(g) || 0) + 1);
+      }
+    }
+  });
+  const enStop = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'was', 'were', 'the', 'not', 'but', 'has', 'have', 'its', 'can', 'may', 'into', 'using', 'used', 'use', 'such', 'than', 'then', 'also', 'which']);
+  const enFreq = new Map();
+  (src.match(/[A-Za-z][A-Za-z0-9\-]{2,}/g) || []).forEach(w => {
+    const lw = w.toLowerCase();
+    if (enStop.has(lw)) return;
+    enFreq.set(w, (enFreq.get(w) || 0) + 1);
+  });
+  const cands = Array.from(freq.entries()).filter(([g, c]) => c >= 2).map(([g, c]) => ({ g, c, score: c * g.length * (g.length >= 3 ? 1.1 : 1) })).sort((a, b) => b.score - a.score);
+  const chosen = [];
+  for (let i = 0; i < cands.length && chosen.length < 12; i++) {
+    const it = cands[i];
+    if (kwGeneric.has(it.g)) continue;
+    if (chosen.some(x => x.g.indexOf(it.g) >= 0 || it.g.indexOf(x.g) >= 0)) continue;
+    chosen.push(it);
+  }
+  const keywords = [];
+  fieldHits.slice(0, 6).forEach(k => { if (keywords.indexOf(k) < 0) keywords.push(k); });
+  chosen.forEach(x => { if (keywords.indexOf(x.g) < 0 && keywords.length < 14) keywords.push(x.g); });
+  Array.from(enFreq.entries()).filter(([w, c]) => c >= 2 && w.length >= 4).sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([w]) => { if (keywords.length < 16) keywords.push(w); });
+  // 步骤 / 技术特征
+  const stepRe = /^(?:步骤|Step|S)?\s*[（(]?[0-9一二三四五六七八九十]+[））.、:：\s]/i;
+  const verbRe = /取|称取|吸取|加入|混合|混匀|涡旋|离心|孵育|加热|冷却|过滤|稀释|配制|制备|提取|纯化|标记|偶联|固定|修饰|检测|测定|采集|分离|洗脱|干燥|震荡|振荡|进样|上机|扫描|扩增|杂交|显色|读数|计算|拟合|分装|包被|封闭|裂解|沉淀|显影|读出|分析|合成|构建|表达|转化|培养|酶解|衍生化|前处理/;
+  const leadRe = /^(?:首先|然后|接着|随后|最后|再|将|取|称取|吸取|加入)/;
+  const steps = [];
+  lines.forEach(l => {
+    if (l.length < 6 || l.length > 170) return;
+    if (/^[\d.\s\|\-—–]+$/.test(l)) return;
+    if (lineBoilerRe.test(l)) return;
+    const isStep = stepRe.test(l) || leadRe.test(l) || (verbRe.test(l) && l.length <= 110);
+    if (!isStep) return;
+    if (steps.some(x => x.indexOf(l.slice(0, 24)) >= 0 || l.indexOf(x.slice(0, 24)) >= 0)) return;
+    steps.push(l.replace(/^[•·\-\*]\s*/, '').slice(0, 200));
+  });
+  if (steps.length < 2) {
+    src.split(/[。；;\n]/).forEach(s => {
+      const t = s.trim();
+      if (t.length >= 10 && t.length <= 130 && verbRe.test(t)) {
+        if (!steps.some(x => x.indexOf(t.slice(0, 20)) >= 0)) steps.push(t);
+      }
+    });
+  }
+  // 技术问题 / 背景缺陷
+  const problems = [];
+  const probRe = /问题|缺陷|不足|难以|无法|不便|局限|干扰|假阳性|假阴性|偏低|偏高|复杂|繁琐|耗时长|成本高|灵敏度低|不稳定|误差|漏检|误诊/;
+  src.split(/[。\n！？；;]/).forEach(s => {
+    const t = s.replace(/^[\s·•\-\d.、()（）]+/, '').trim();
+    if (t.length < 8 || t.length > 140 || !probRe.test(t)) return;
+    if (problems.some(x => x.indexOf(t.slice(0, 20)) >= 0)) return;
+    problems.push(t);
+  });
+  // 参数与数值
+  const parameterDefs = /((?:[\u4e00-\u9fffA-Za-z%/（）()\-]{0,16})?\s*(?:为|约|在|[:：]|达到|控制在|不低于|不超过|小于|大于)?\s*(\d+(?:\.\d+)?)(?:\s*[-~～—至到]\s*(\d+(?:\.\d+)?))?\s*(%|％|℃|°C|μL|µL|uL|μl|mL|ml|ng\/mL|μg\/mL|µg\/mL|ug\/mL|mg\/mL|mmol\/L|μmol\/L|µmol\/L|μM|mM|nM|mol\/L|rpm|min|分钟|小时|h|sec|秒|s|nm|bp|kDa|Da|mg|μg|µg|ng|g|V|mV|mA|IU|U\/L|倍|次))(?![A-Za-z0-9])/g;
+  const parameters = [];
+  let pm;
+  while ((pm = parameterDefs.exec(src)) !== null) {
+    if (parameters.length >= 60) break;
+    const raw = (pm[2] + (pm[3] ? ('-' + pm[3]) : '') + ' ' + pm[4]).trim();
+    const fullM = String(pm[1] || '');
+    const numAt = fullM.indexOf(pm[2]);
+    let nm = (numAt > 0 ? fullM.slice(0, numAt) : '').replace(/\s+/g, '').replace(/(?:为|约|在|达到|控制在|不低于|不超过|小于|大于|[:：])$/, '');
+    nm = nm.replace(/^[的与和及关于]+/, '').replace(/^(?:包括|其中|所述|将|取|加入|并|且|按|以|使|向|对|用)+/, '');
+    if (nm.length > 10) nm = nm.slice(-10);
+    if (/^(?:%|％|℃|°C|μL|µL|uL|μl|mL|ml|mg|μg|µg|ng|g|mM|μM|nM|min|h|s|rpm|V|mV|mA|IU|U\/L|倍|次)$/.test(nm)) nm = '';
+    if (/申请|专利|撤回|期限|缴费|费用|发文|地址|邮编|电话|审查员|代理/.test(nm)) continue;
+    if (/可以|请求|退还|补加|含有|降至|随后|形式|提交|不符合/.test(nm)) nm = '';
+    if (parameters.some(x => x.raw === raw && x.name === nm)) continue;
+    parameters.push({ raw, name: nm, value: raw, unit: pm[4] });
+  }
+  // 数据指标
+  const indicatorDefs = [
+    ['线性范围', /线性范围|线性关系|标准曲线|线性回归|线性/],
+    ['相关系数', /R²|R2|相关系数|r²|r2/i],
+    ['回收率', /回收率|加标回收/],
+    ['精密度', /精密度|批内|批间|重复性|中间精密度/],
+    ['变异系数 CV', /CV|变异系数/i],
+    ['检出限 LOD', /检出限|LOD|检测下限|最低检测限/],
+    ['定量限 LOQ', /定量限|LOQ|定量下限/],
+    ['灵敏度', /灵敏度/],
+    ['特异性', /特异性|交叉反应/],
+    ['准确度/偏倚', /准确度|偏倚|偏差/],
+    ['稳定性', /稳定性/],
+    ['符合率/一致性', /符合率|一致性|Kappa|总符合率/i],
+    ['耐用性', /耐用性/],
+    ['检测结果/突变', /突变|检出率|阳性率/]
+  ];
+  const indicators = [];
+  const sents = src.split(/[。\n；;]/).map(x => x.trim()).filter(Boolean);
+  sents.forEach(s0 => {
+    const s = s0.replace(/^(?:\d+[.、)）]|[（(]\d+[)）]|[一二三四五六七八九十]+、)\s*/, '');
+    if (s.length > 180) return;
+    if (lineBoilerRe.test(s)) return;
+    indicatorDefs.forEach(([label, re]) => {
+      const rex = re.exec(s);
+      if (!rex) return;
+      const numRe = /(\d+(?:\.\d+)?(?:\s*[-~～—至到]\s*\d+(?:\.\d+)?)?\s*(?:[%％]|℃|°C|ng\/mL|μg\/mL|mg\/mL|mmol\/L|μmol\/L|rpm|min|分钟|小时|h|nm|bp|kDa|mg|μg|ng|g|倍|次)?)/;
+      const tail = s.slice(rex.index);
+      const numM = numRe.exec(tail) || numRe.exec(s);
+      if (!numM) return;
+      const value = numM[1].trim();
+      if (indicators.some(x => x.name === label && x.value === value)) return;
+      indicators.push({ name: label, value, sentence: s.slice(0, 120) });
+    });
+  });
+  // 材料 / 试剂 / 术语
+  const matRe = /([\u4e00-\u9fffA-Za-z0-9]{1,8}(?:试剂盒|试剂|缓冲液|抗体|抗原|引物|探针|酶|磁珠|微球|芯片|培养基|裂解液|沉淀剂|色谱柱|流动相|载体|膜|标记物|内标|外标|质控品|校准品|标准品|蛋白|多肽|细胞|菌株|病毒|培养基))/g;
+  const materials = [];
+  let mm;
+  while ((mm = matRe.exec(src)) !== null) {
+    const t = mm[1];
+    if (t.length >= 2 && materials.indexOf(t) < 0 && materials.length < 20) materials.push(t);
+  }
+  // 附图 / 专利号
+  const figures = [];
+  const figRe = /(?:图|Fig(?:ure)?\.?)\s*\d+|表\s*\d+/gi;
+  let fm;
+  while ((fm = figRe.exec(src)) !== null) {
+    const t = fm[0].replace(/\s+/g, '');
+    if (figures.indexOf(t) < 0) figures.push(t);
+  }
+  const patents = [];
+  const patRe = /(?:CN|US|EP|WO|JP|KR|DE|GB|FR)[\s\-]?\d{4,}[A-Z]?\d?/g;
+  let pam;
+  while ((pam = patRe.exec(src)) !== null) {
+    const t = pam[0].replace(/\s+/g, '');
+    if (t.length >= 7 && patents.indexOf(t) < 0 && patents.length < 20) patents.push(t);
+  }
+  const numbers = (src.match(/\d+(?:\.\d+)?/g) || []).length;
+  return {
+    title, keywords: keywords.slice(0, 16), sections, fieldHits,
+    steps: steps.slice(0, 20), problems: problems.slice(0, 6),
+    parameters: parameters.slice(0, 30), indicators: indicators.slice(0, 16),
+    materials: materials.slice(0, 16), figures: figures.slice(0, 12), patents: patents.slice(0, 12), numbers
+  };
+}
+function p0AggregatePrepAnalysis() {
+  const files = p0PrepFiles || [];
+  const sources = [];
+  const manual = valOf('prepMaterial');
+  if (manual && manual.trim().length >= 10) {
+    const m = p0AnalyzeText('（手动输入/粘贴的技术材料）', manual, { role: 'text', ext: 'txt' });
+    sources.push({ name: '（手动输入/粘贴的技术材料）', role: 'text', status: 'ok', analysis: m, chars: manual.trim().length });
+  }
+  files.forEach(f => {
+    if ((f.status === 'ok' || f.status === 'warn') && f.analysis && f.text) {
+      sources.push({ name: f.name, role: f.role, status: f.status, analysis: f.analysis, chars: f.chars || 0 });
+    }
+  });
+  const images = files.filter(f => f.role === 'image' && (f.status === 'ok' || f.status === 'warn'))
+    .map(f => ({ name: f.name, width: (f.imageInfo && f.imageInfo.width) || 0, height: (f.imageInfo && f.imageInfo.height) || 0 }));
+  const agg = {
+    generatedAt: p0NowIso(), sources: sources.length, totalChars: 0,
+    keywords: [], sections: [], fieldHits: [], steps: [], problems: [],
+    parameters: [], indicators: [], materials: [], figures: [], patents: [], images,
+    files: files.map(f => ({
+      id: f.id, name: f.name, ext: f.ext, role: f.role, label: f.typeLabel, status: f.status,
+      statusText: f.statusText || '', error: f.error || '', note: f.note || '',
+      chars: f.chars || 0, size: f.size || 0, method: f.method || '',
+      analysis: f.analysis ? {
+        keywords: (f.analysis.keywords || []).slice(0, 5),
+        parameters: (f.analysis.parameters || []).length,
+        indicators: (f.analysis.indicators || []).length,
+        steps: (f.analysis.steps || []).length
+      } : null
+    })),
+    gaps: [], notes: [], summaryText: ''
+  };
+  sources.forEach(src => {
+    const a = src.analysis;
+    agg.totalChars += src.chars || 0;
+    (a.keywords || []).forEach(k => agg.keywords.push(k));
+    (a.sections || []).forEach(k => agg.sections.push(k));
+    (a.fieldHits || []).forEach(k => agg.fieldHits.push(k));
+    (a.steps || []).forEach(x => agg.steps.push({ text: x, src: src.name }));
+    (a.problems || []).forEach(x => agg.problems.push({ text: x, src: src.name }));
+    (a.parameters || []).forEach(x => agg.parameters.push({ name: x.name, value: x.value, raw: x.raw, unit: x.unit, src: src.name }));
+    (a.indicators || []).forEach(x => agg.indicators.push({ name: x.name, value: x.value, sentence: x.sentence, src: src.name }));
+    (a.materials || []).forEach(x => agg.materials.push(x));
+    (a.figures || []).forEach(x => agg.figures.push(x));
+    (a.patents || []).forEach(x => agg.patents.push(x));
+  });
+  agg.keywords = Array.from(new Set(agg.keywords)).slice(0, 16);
+  agg.sections = Array.from(new Set(agg.sections));
+  agg.fieldHits = Array.from(new Set(agg.fieldHits)).slice(0, 12);
+  agg.materials = Array.from(new Set(agg.materials)).slice(0, 16);
+  agg.figures = Array.from(new Set(agg.figures)).slice(0, 12);
+  agg.patents = Array.from(new Set(agg.patents)).slice(0, 16);
+  agg.steps = p0DedupeBy(agg.steps, x => x.text.replace(/\s+/g, '').slice(0, 40)).slice(0, 18);
+  agg.problems = p0DedupeBy(agg.problems, x => x.text.replace(/\s+/g, '').slice(0, 30)).slice(0, 6);
+  agg.parameters = p0DedupeBy(agg.parameters, x => x.raw + '|' + String(x.name || '').slice(-8)).slice(0, 24);
+  agg.indicators = p0DedupeBy(agg.indicators, x => x.name + '|' + x.value).slice(0, 16);
+  const scrubbed = files.reduce((n, f) => n + ((f.scrub && f.scrub.count) || 0), 0);
+  if (scrubbed) agg.notes.push('导入时已自动脱敏 ' + scrubbed + ' 处疑似敏感串（不会回填原值）');
+  if (images.length) agg.notes.push('图片素材 ' + images.length + ' 张（未做 OCR，仅作为附图素材）');
+  agg.gaps = p0PrepGapsFromAnalysis(agg, files, sources);
+  agg.summaryText = p0PrepAnalysisText(agg);
+  p0PrepAnalysis = agg;
+  window._prepAnalysis = agg;
+  window._prepFiles = files;
+  return agg;
+}
+function p0PrepGapsFromAnalysis(agg, files, sources) {
+  const gaps = [];
+  if (!sources.length) {
+    gaps.push('尚未导入可解析的文本文件，也未填写技术材料');
+  } else {
+    if (!agg.parameters.length) gaps.push('未检出关键参数或数值（浓度、体积、温度、时间、比例等），交底书与权利要求将缺少实施细节');
+    if (!agg.indicators.length) gaps.push('未检出实验数据指标（线性、回收率、精密度 CV、检出限等），有益效果缺少数据支撑');
+    if (agg.steps.length < 2) gaps.push('可识别的技术步骤/特征少于 2 条，建议按「步骤1…步骤2…」或分条列出技术特征');
+    if (!agg.problems.length) gaps.push('未检出背景技术缺陷或要解决的技术问题，建议补充「现有技术存在…问题」');
+    if (!agg.sections.some(s => /实施例|实施方式|实验|方法|结果/.test(s))) gaps.push('未检出实施例或实验过程描述');
+    if (!agg.figures.length && !agg.images.length) gaps.push('未提及附图且未上传图片素材；如需流程图/结构图，可在初稿阶段生成参考附图或补充上传');
+    let d = null;
+    try { d = (CFG.domains || {})[currentDomain]; } catch (e) { d = null; }
+    if (d && agg.fieldHits.length === 0) gaps.push('材料未命中当前领域「' + (d.label || currentDomain) + '」的关键词，请确认右上角技术领域是否选对');
+  }
+  const failed = files.filter(f => f.status === 'fail').length;
+  if (failed) gaps.push('有 ' + failed + ' 个文件导入失败，失败原因见导入列表（失败文件内容未纳入分析）');
+  return gaps;
+}
+function p0PrepAnalysisText(agg) {
+  if (!agg) return '';
+  const L = [];
+  L.push('【素材文件清单】');
+  if (agg.files.length) {
+    agg.files.forEach((f, i) => {
+      L.push((i + 1) + '. ' + f.name + '（' + (f.label || f.ext || '文件') + '，' + p0FmtSize(f.size) + '，' + (f.statusText || f.status) + (f.error ? '：' + f.error : '') + '）');
+    });
+  } else L.push('（无导入文件；仅使用手动输入/粘贴的技术材料）');
+  if (agg.images.length) L.push('图片素材：' + agg.images.map(x => x.name + (x.width ? '（' + x.width + '×' + x.height + '）' : '')).join('、'));
+  L.push('');
+  L.push('【素材自动分析（确定性规则提取，供参考；具体以原文为准）】');
+  if (agg.keywords.length) L.push('- 高频关键词：' + agg.keywords.join('、'));
+  if (agg.fieldHits.length) L.push('- 当前领域关键词命中：' + agg.fieldHits.join('、'));
+  if (agg.sections.length) L.push('- 识别到的结构章节：' + agg.sections.join('、'));
+  if (agg.parameters.length) {
+    L.push('- 关键参数（' + agg.parameters.length + ' 项）：');
+    agg.parameters.slice(0, 12).forEach(p => L.push('  · ' + (p.name ? p.name + ' ' : '') + p.raw + '（来源：' + p.src.slice(0, 28) + '）'));
+  }
+  if (agg.indicators.length) {
+    L.push('- 数据指标（' + agg.indicators.length + ' 项）：');
+    agg.indicators.slice(0, 8).forEach(x => L.push('  · ' + x.name + ' ≈ ' + x.value + '｜' + x.sentence.slice(0, 70) + '（来源：' + x.src.slice(0, 28) + '）'));
+  }
+  if (agg.steps.length) {
+    L.push('- 技术步骤/特征（' + agg.steps.length + ' 条）：');
+    agg.steps.slice(0, 12).forEach((x, i) => L.push('  ' + (i + 1) + ') ' + x.text.slice(0, 120) + '（来源：' + x.src.slice(0, 28) + '）'));
+  }
+  if (agg.problems.length) {
+    L.push('- 背景/技术问题句：');
+    agg.problems.slice(0, 4).forEach(x => L.push('  · ' + x.text.slice(0, 110)));
+  }
+  if (agg.materials.length) L.push('- 材料/试剂/术语：' + agg.materials.join('、'));
+  if (agg.figures.length) L.push('- 文中提及附图/表：' + agg.figures.join('、'));
+  if (agg.patents.length) L.push('- 文中引用专利号：' + agg.patents.join('、'));
+  if (agg.notes.length) L.push('- 提示：' + agg.notes.join('；'));
+  if (agg.gaps.length) {
+    L.push('- 缺口提示（供补充与题述使用）：');
+    agg.gaps.forEach(g => L.push('  · ' + g));
+  }
+  return L.join('\n');
+}
+function p0BuildPrepMaterial() {
+  const manual = valOf('prepMaterial').trim();
+  const parts = [];
+  let used = 0;
+  const totalCap = 32000, perCap = 12000;
+  const files = (p0PrepFiles || []).filter(f => f.text && (f.status === 'ok' || f.status === 'warn'));
+  files.forEach(f => {
+    if (used >= totalCap) {
+      parts.push('【文件：' + f.name + '】（因总文本上限 32000 字未并入，该文件共 ' + f.chars + ' 字，可移除其它文件后重试）');
+      return;
+    }
+    const cap = Math.min(perCap, totalCap - used);
+    const t = f.text.slice(0, cap);
+    const cut = f.text.length > t.length;
+    parts.push('【文件：' + f.name + ' · ' + (P0_PREP_ROLE_LABEL[f.role] || f.role) + '】\n' + t + (cut ? '\n…（原文共 ' + f.chars + ' 字，此处截取前 ' + cap + ' 字）' : ''));
+    used += t.length;
+  });
+  const fileBlock = parts.join('\n\n');
+  if (manual && fileBlock) return manual + '\n\n' + fileBlock;
+  return manual || fileBlock;
+}
+function p0PrepMaterialStats() {
+  const files = (p0PrepFiles || []).filter(f => f.text && (f.status === 'ok' || f.status === 'warn'));
+  return {
+    files: (p0PrepFiles || []).length,
+    textFiles: files.length,
+    extractedChars: files.reduce((n, f) => n + (f.chars || 0), 0),
+    mergedChars: p0BuildPrepMaterial().length
+  };
+}
+function p0RenderPrepAnalysis() {
+  const panel = p0El('prepAnalysisPanel');
+  const box = p0El('prepAnalysisBox');
+  const badge = p0El('prepAnalysisBadge');
+  if (!box) return;
+  const agg = p0PrepAnalysis || p0AggregatePrepAnalysis();
+  const hasContent = agg && (agg.sources > 0 || (agg.files && agg.files.length > 0));
+  if (panel) panel.style.display = hasContent ? '' : 'none';
+  if (!hasContent) { box.innerHTML = ''; if (badge) badge.textContent = '—'; return; }
+  if (badge) badge.textContent = agg.totalChars.toLocaleString('en-US') + ' 字 · ' + agg.gaps.length + ' 条缺口';
+  let h = '<div class="notice" style="margin:0 0 12px"><span class="ni">i</span><div><b>素材画像：</b>已分析 ' + agg.sources + ' 个文本来源（共 ' + agg.totalChars.toLocaleString('en-US') + ' 字）' +
+    (agg.images.length ? ('，另有 ' + agg.images.length + ' 张图片素材') : '') +
+    '。以下为确定性规则提取的关键信息（不调用模型）；点击「生成技术交底书」或「生成权利要求树」时会自动附带本分析与原文供模型参考。</div></div>';
+  if (agg.gaps.length) {
+    h += '<div class="prep-gap-card"><b>缺口提示（' + agg.gaps.length + ' 条，供补充与题述使用）</b><ul>' + agg.gaps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  }
+  const chips = arr => (arr && arr.length) ? arr.map(x => '<span class="pchip">' + esc(x) + '</span>').join('') : '<span class="file-note">未检出</span>';
+  h += '<div class="prep-ana-grid">';
+  h += '<div class="prep-ana-card"><h4>高频关键词</h4><div class="pchip-wrap">' + chips(agg.keywords) + '</div></div>';
+  h += '<div class="prep-ana-card"><h4>领域关键词命中</h4><div class="pchip-wrap">' + chips(agg.fieldHits) + '</div>' +
+    '<h4 style="margin-top:10px">识别章节</h4><div class="pchip-wrap">' + chips(agg.sections) + '</div></div>';
+  h += '<div class="prep-ana-card"><h4>材料 / 试剂 / 术语</h4><div class="pchip-wrap">' + chips(agg.materials) + '</div>' +
+    (agg.figures.length ? '<h4 style="margin-top:10px">提及附图/表</h4><div class="pchip-wrap">' + chips(agg.figures) + '</div>' : '') +
+    (agg.patents.length ? '<h4 style="margin-top:10px">引用专利号</h4><div class="pchip-wrap">' + chips(agg.patents) + '</div>' : '') + '</div>';
+  h += '</div>';
+  if (agg.parameters.length) {
+    h += '<h4 class="prep-ana-h">关键参数（' + agg.parameters.length + ' 项）</h4><table class="mini-table"><thead><tr><th>#</th><th>参数/上下文</th><th>数值</th><th>来源</th></tr></thead><tbody>' +
+      agg.parameters.slice(0, 14).map((p, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(p.name || '—') + '</td><td><b>' + esc(p.raw) + '</b></td><td>' + esc(String(p.src).slice(0, 28)) + '</td></tr>').join('') +
+      '</tbody></table>';
+  }
+  if (agg.indicators.length) {
+    h += '<h4 class="prep-ana-h">数据指标（' + agg.indicators.length + ' 项）</h4><table class="mini-table"><thead><tr><th>指标</th><th>提取值</th><th>原文摘录</th><th>来源</th></tr></thead><tbody>' +
+      agg.indicators.slice(0, 12).map(x => '<tr><td>' + esc(x.name) + '</td><td><b>' + esc(x.value) + '</b></td><td>' + esc(String(x.sentence || '').slice(0, 80)) + '</td><td>' + esc(String(x.src).slice(0, 24)) + '</td></tr>').join('') +
+      '</tbody></table>';
+  }
+  if (agg.steps.length) {
+    h += '<h4 class="prep-ana-h">技术步骤 / 特征（' + agg.steps.length + ' 条）</h4><ol class="prep-ana-list">' +
+      agg.steps.slice(0, 12).map(x => '<li>' + esc(x.text.slice(0, 160)) + ' <span class="file-note">（' + esc(String(x.src).slice(0, 24)) + '）</span></li>').join('') +
+      '</ol>';
+  }
+  if (agg.problems.length) {
+    h += '<h4 class="prep-ana-h">背景 / 技术问题句</h4><ul class="prep-ana-list">' +
+      agg.problems.slice(0, 4).map(x => '<li>' + esc(x.text.slice(0, 140)) + '</li>').join('') + '</ul>';
+  }
+  if (agg.images.length) {
+    h += '<h4 class="prep-ana-h">图片素材</h4><div class="pchip-wrap">' + agg.images.map(x => '<span class="pchip">' + esc(x.name) + (x.width ? '（' + x.width + '×' + x.height + '）' : '') + '</span>').join('') + '</div>';
+  }
+  if (agg.notes.length) h += '<div class="file-note" style="margin-top:10px">提示：' + esc(agg.notes.join('；')) + '</div>';
+  h += '<div class="file-note" style="margin-top:8px">说明：以上为规则提取的素材画像，不等于完整权利要求或技术方案；生成时仍以原文与您的手动补充为准。</div>';
+  box.innerHTML = h;
 }
 function runPrep(kind) {
-  let material = valOf('prepMaterial');
-  if (!material) { toast('请先填写或导入技术材料'); return; }
+  const manual = valOf('prepMaterial');
+  const filesWithText = (p0PrepFiles || []).filter(f => f.text && (f.status === 'ok' || f.status === 'warn'));
+  let material = p0BuildPrepMaterial();
+  if (!material) {
+    if ((p0PrepFiles || []).some(f => f.status === 'fail')) toast('没有可用的已解析文本：请查看导入列表中的失败原因，或直接把技术材料粘贴到文本框');
+    else if ((p0PrepFiles || []).some(f => f.role === 'image' && f.status === 'ok')) toast('目前只有图片素材（不含文字），请补充技术材料文字后重试');
+    else toast('请先填写技术材料，或导入至少一个可解析的文件（PDF / Word / Excel / 文本）');
+    return;
+  }
   const sc = scrubSecrets(material);
   if (sc.count) {
     material = sc.text;
     const el = p0El('prepMaterial');
-    if (el) el.value = material;
-    p0SetNote('prepScrubNote', '已自动脱敏 ' + sc.count + ' 处疑似敏感串（' + sc.hits.join('；') + '）。');
-  }
-  updatePrepScrubNote();
+    if (el && manual) el.value = scrubSecrets(manual).text;
+    p0SetNote('prepScrubNote', '发送前已再次脱敏 ' + sc.count + ' 处疑似敏感串（' + sc.hits.join('；') + '）。');
+  } else updatePrepScrubNote();
+  const agg = p0RefreshPrepAnalysis();
   const srcLabel = { idea: '技术方案', paper: '论文/文献', project: '项目文件' }[valOf('prepSourceType') || 'idea'] || '技术方案';
-  const titleHint = p0PrepTitle() || material.replace(/\s+/g, ' ').slice(0, 40);
+  const titleHint = p0PrepTitle() || (filesWithText[0] && filesWithText[0].name ? filesWithText[0].name.replace(/\.[^.]+$/, '') : material.replace(/\s+/g, ' ').slice(0, 40));
+  const srcNote = filesWithText.length
+    ? ('用户输入' + (manual ? ' + ' : '') + '导入文件 ' + filesWithText.length + ' 个（已自动解析并脱敏）')
+    : '用户输入';
   const content = '素材类型：' + srcLabel + '\n检索主题：' + titleHint +
+    '\n素材来源：' + srcNote +
+    (agg && agg.summaryText ? '\n\n' + agg.summaryText : '') +
     '\n\n【技术材料】\n' + material;
   if (kind === 'claimtree') {
     callAI('claimtree', content, 'claimTreeBtn', 'prepTreeResult', 'prepTreeMeta', 'prepTreeBox');
@@ -958,21 +1729,31 @@ function runPrep(kind) {
   }
 }
 function carryPrepToDraft() {
-  const mat = valOf('prepMaterial');
+  const manual = valOf('prepMaterial');
   const disc = cache['prepResult'] || '';
-  if (!mat && !disc) { toast('请先填写技术材料或生成交底书'); return; }
+  const filesWithText = (p0PrepFiles || []).filter(f => f.text && (f.status === 'ok' || f.status === 'warn'));
+  const imgs = (p0PrepFiles || []).filter(f => f.role === 'image' && f.dataUrl && (f.status === 'ok' || f.status === 'warn'));
+  if (!manual && !filesWithText.length && !disc) { toast('请先填写技术材料、导入文件或生成交底书'); return; }
+  const agg = p0AggregatePrepAnalysis();
   const idea = p0El('draftIdea');
   if (idea) {
-    const add = '【来自交底与挖掘】\n' + (mat || '').slice(0, 12000) +
+    const mat = p0BuildPrepMaterial().slice(0, 12000);
+    const add = '【来自交底与挖掘】\n' + mat +
+      (agg && agg.summaryText ? '\n\n【素材自动分析（供撰写参考，非正式文本）】\n' + agg.summaryText.slice(0, 5000) : '') +
       (disc ? '\n\n【技术交底书（规则/模型输出，供参考）】\n' + disc.slice(0, 12000) : '');
     idea.value = (idea.value ? idea.value + '\n\n' : '') + add;
   }
   const src = valOf('prepSourceType') || 'idea';
   const ds = p0El('draftSource');
   if (ds) ds.value = (src === 'paper' ? 'paper' : src === 'project' ? 'project' : 'idea');
+  let figCarried = '';
+  if (imgs.length) {
+    window._draftRefFigure = { name: imgs[0].name, dataUrl: imgs[0].dataUrl };
+    figCarried = '；已带入 ' + imgs[0].name + ' 作为参考附图' + (imgs.length > 1 ? '（其余 ' + (imgs.length - 1) + ' 张未带入）' : '');
+  }
   updateDraftScrubNote();
   switchView('draft');
-  toast('已带入初稿生成：请补充实验数据与参考附图后生成初稿');
+  toast('已带入初稿生成：材料与分析结果已填入' + figCarried + '；请补充实验数据后生成初稿');
 }
 
 function p0ParsePatentsFromContent(src) {
@@ -1070,7 +1851,25 @@ function initP0() {
   renderPromptLedger();
   renderSearchArchive();
   renderDraftQaAuto('');
-  ['prepMaterial'].forEach(id => { const el = p0El(id); if (el) el.addEventListener('input', () => updatePrepScrubNote()); });
+  const dz = p0El('prepDrop');
+  if (dz) {
+    const stopEv = e => { if (e && e.preventDefault) e.preventDefault(); if (e && e.stopPropagation) e.stopPropagation(); };
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { stopEv(e); dz.classList.add('drag'); }));
+    ['dragleave', 'dragend', 'drop'].forEach(ev => dz.addEventListener(ev, e => { stopEv(e); dz.classList.remove('drag'); }));
+    dz.addEventListener('drop', e => {
+      stopEv(e);
+      const fs = e.dataTransfer && e.dataTransfer.files;
+      if (fs && fs.length) importPrepFiles(fs); else toast('未检测到拖入的文件');
+    });
+  }
+  const pmat = p0El('prepMaterial');
+  if (pmat) pmat.addEventListener('input', () => {
+    updatePrepScrubNote();
+    if (p0PrepManualTimer) clearTimeout(p0PrepManualTimer);
+    p0PrepManualTimer = setTimeout(() => { try { p0RenderPrepFiles(); p0RefreshPrepAnalysis(); } catch (e) {} }, 350);
+  });
+  p0RenderPrepFiles();
+  p0RefreshPrepAnalysis();
   const di = p0El('draftIdea'); if (di) di.addEventListener('input', () => updateDraftScrubNote());
   const ds = p0El('draftSource'); if (ds) ds.addEventListener('change', () => { updateDraftScrubNote(); const p = p0El('draftPublished'); if (p) p.disabled = ds.value !== 'paper'; });
   const p = p0El('draftPublished'); if (p && (!ds || ds.value !== 'paper')) p.disabled = true;

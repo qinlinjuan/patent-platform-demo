@@ -306,6 +306,46 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .plan-out{font-family:var(--mono);font-size:12px;min-height:110px}
 .cap-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 @media(max-width:820px){.cap-grid{grid-template-columns:1fr}}
+
+/* ===== v3.22 交底素材批量导入与文件分析 ===== */
+.drop-zone{border:1.5px dashed var(--line-2);border-radius:10px;padding:14px 16px;background:var(--surface-soft);transition:.15s}
+.drop-zone.drag{border-color:var(--accent);background:var(--accent-soft)}
+.drop-zone input[type=file]{font-size:12.5px}
+.drop-tip{font-size:11.5px;color:var(--ink-3);line-height:1.8;margin-top:8px}
+.pfile-summary{font-size:12px;color:var(--ink-2);margin-bottom:10px}
+.pfile{border:1px solid var(--line);border-left:3px solid var(--line-2);border-radius:10px;padding:10px 12px;margin-bottom:9px;background:var(--surface)}
+.pfile.ok{border-left-color:var(--green)}
+.pfile.warn{border-left-color:var(--amber)}
+.pfile.fail{border-left-color:var(--red);background:#fffbfa}
+.pfile.skip{border-left-color:var(--line-2);background:var(--surface-soft)}
+.pfile.busy{border-left-color:var(--accent)}
+.pfile-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.pfile-type{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono)}
+.pfile-name{font-weight:600;color:var(--ink);word-break:break-all;flex:1;min-width:120px}
+.pfile-size{font-size:11px;color:var(--ink-3)}
+.pfile-status{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
+.pfile-status.ok{background:var(--green-soft);color:var(--green)}
+.pfile-status.warn{background:var(--amber-soft);color:var(--amber)}
+.pfile-status.fail{background:var(--red-soft);color:var(--red)}
+.pfile-status.skip{background:var(--surface-soft);color:var(--ink-2);border:1px solid var(--line)}
+.pfile-status.busy{background:var(--accent-soft);color:var(--accent)}
+.pfile-err{color:var(--red);font-size:12px;margin-top:6px;line-height:1.7}
+.pfile-note-txt{color:var(--ink-2);font-size:11.5px;margin-top:4px;line-height:1.7}
+.pfile-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.pchip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--surface-soft);border:1px solid var(--line);color:var(--ink-2);margin:0 6px 6px 0}
+.pfile-img img{max-width:220px;max-height:140px;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff}
+.pfile-detail{margin-top:8px}
+.pfile-detail summary{font-size:11.5px;color:var(--accent);cursor:pointer}
+.pfile-pre{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:11.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;margin-top:6px}
+.prep-gap-card{border:1px solid #e8d5a8;background:var(--amber-soft);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#6d4c00}
+.prep-gap-card ul{margin:6px 0 0 18px;line-height:1.85}
+.prep-ana-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
+.prep-ana-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-soft)}
+.prep-ana-card h4,.prep-ana-h{font-size:12px;font-weight:650;color:var(--ink);margin:10px 0 4px}
+.prep-ana-card h4:first-child{margin-top:0}
+.prep-ana-h{margin-top:14px}
+.prep-ana-list{margin:4px 0 0 20px;font-size:12.5px;line-height:1.85;color:var(--ink-2)}
+@media(max-width:820px){.prep-ana-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -531,9 +571,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="file-note" id="prepScrubNote">生成前会自动检测 API key、密码赋值、内网 IP 等敏感串并脱敏。</div>
     </div>
     <div class="field">
-      <label>导入素材文件<span class="hint">txt / md / csv / json / html（docx 需本机代理；PDF 请转文本后粘贴）</span></label>
-      <input type="file" id="prepFiles" multiple accept=".txt,.md,.csv,.json,.html,.htm,.docx,.pdf" onchange="importPrepFiles()">
-      <div class="file-note" id="prepFileNote">导入内容追加到「技术材料」，单文件文本上限约 2 万字。</div>
+      <label>导入素材文件<span class="hint">支持多选与拖拽；文本 / 表格 / 数据 / 网页 / Word / PDF / Excel / 图片</span></label>
+      <div class="drop-zone" id="prepDrop">
+        <input type="file" id="prepFiles" multiple accept=".txt,.md,.markdown,.log,.csv,.tsv,.json,.xml,.yaml,.yml,.html,.htm,.docx,.pdf,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.svg" onchange="importPrepFiles()">
+        <div class="drop-tip">可一次选择多个不同类型的文件，或把文件拖到本区域。单文件 ≤ 8 MB，单次 ≤ 20 个、合计 ≤ 30 MB。<br>
+        文本类（txt / md / csv / tsv / json / xml / html / yaml / 代码文本）在浏览器直接解析（自动识别 UTF-8 / GBK）；Word（.docx）/ PDF / Excel（.xlsx）由本机代理解析；旧版 .doc / .xls 请另存后再导入；图片作为附图素材收录（不做 OCR）。</div>
+      </div>
+      <div class="file-note" id="prepFileNote">尚未导入文件。导入后会自动解析并分析内容，生成可供交底书与权利要求树使用的素材画像。</div>
     </div>
     <div class="actions">
       <button class="btn btn-primary" id="prepBtn" onclick="runPrep('disclosure')">◈ 生成技术交底书</button>
@@ -543,6 +587,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <button class="btn btn-ghost btn-sm" onclick="carryPrepToDraft()">带入初稿生成 →</button>
     </div>
   </div>
+  <div class="panel" id="prepFilesPanel" style="margin-top:0">
+    <div class="panel-h"><h3>◈ 已导入文件与解析状态</h3><span class="badge" id="prepFilesBadge">0 个文件</span></div>
+    <div class="actions" style="margin:0 0 10px">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="refreshPrepAnalysis()">重新分析全部素材</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="clearPrepFiles()">清空已导入文件</button>
+    </div>
+    <div id="prepFilesList"><div class="empty-state" style="padding:18px">尚无导入文件。可在上方选择文件（支持批量、多类型），导入后会逐文件显示校验与解析结果。</div></div>
+  </div>
+
+  <div class="panel" id="prepAnalysisPanel" style="display:none;margin-top:0">
+    <div class="panel-h"><h3>◈ 素材分析结果（自动提取，不调用模型）</h3><span class="badge" id="prepAnalysisBadge">—</span></div>
+    <div id="prepAnalysisBox"></div>
+  </div>
+
   <div class="result" id="prepDiscBox">
     <div class="result-h"><h3>◈ 技术交底书</h3><span id="prepMeta" style="font-size:11px;color:var(--ink-3)"></span></div>
     <div class="result-body" id="prepResult"><div class="empty-state"><span class="em">◈</span>填写或导入技术材料后点击「生成技术交底书」</div></div>
@@ -921,8 +979,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=3.21"></script>
-<script src="app.js?v=3.21"></script>
-<script src="ext-tools.js?v=3.21"></script>
+<script src="config.js?v=3.22"></script>
+<script src="app.js?v=3.22"></script>
+<script src="ext-tools.js?v=3.22"></script>
 </body>
 </html>
