@@ -1044,11 +1044,18 @@ function p0ImageInfo(file, ext) {
 function p0PrepBlockedLocal() {
   try {
     const loc = (typeof location !== 'undefined') ? location : null;
-    if (loc && /^https?:$/.test(loc.protocol) && loc.port === '8787') return false;
+    if (!loc) return false;
+    const host = String(loc.hostname || '').toLowerCase();
+    // v3.24：本机页面（127.0.0.1 / localhost / file:// 直接双击打开 / 局域网 / 代理同源）都能访问本机 127.0.0.1:8787（Edge 实测 file:// 也可用）
+    if (loc.protocol === 'file:') return false;
+    if (!host || host === '127.0.0.1' || host === 'localhost' || host === '[::1]' || host === '::1') return false;
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
     const raw = (typeof CFG !== 'undefined' && CFG.apiBase) ? String(CFG.apiBase) : '';
-    if (!raw || raw.charAt(0) === '/') return true;
+    if (!raw || raw.charAt(0) === '/') return false;
     const m = /^https?:\/\/([^\/:]+)/i.exec(raw);
-    return !!(m && /^(127\.0\.0\.1|localhost)$/i.test(m[1]));
+    if (!m) return false;
+    // 公网页面：只有后端指向本机回环地址时才会被浏览器拦截；指向隧道/远程地址（?api=https://xxx.trycloudflare.com/...）时可用
+    return /^(127\.0\.0\.1|localhost|\[?::1\]?)$/i.test(m[1]);
   } catch (e) { return false; }
 }
 function p0UpdatePrepEnvNote() {
@@ -1069,7 +1076,7 @@ async function p0ServerExtract(file) {
   if (!base) throw new Error('未配置本机代理地址，无法解析 PDF / Word / Excel；请运行 server/start.bat 后打开 http://127.0.0.1:8787/ 重试，或直接把文字粘贴到「技术材料」');
   if (p0PrepBlockedLocal()) {
     const origin = (typeof location !== 'undefined' && location.origin && location.origin !== 'null') ? location.origin : '本地文件';
-    throw new Error('当前页面（' + origin + '）不是本机代理页面，浏览器禁止它访问本机 127.0.0.1:8787，因此 PDF / Word / Excel 无法解析。请打开 http://127.0.0.1:8787/ （先运行 server/start.bat）后重新导入；文本类与图片无需代理，可直接导入。');
+    throw new Error('当前页面（' + origin + '）是公网网页，浏览器安全策略禁止它访问本机 127.0.0.1:8787，因此 PDF 无法解析（扫描件还需要本机 OCR）。请在本机双击 server/start.bat，用自动打开的 http://127.0.0.1:8787/ 页面重新导入；Word / Excel / 文本 / 图片无需代理即可解析。');
   }
   const b64 = await p0FileToBase64(file);
   let ctl = null, timer = null;
@@ -1110,6 +1117,138 @@ function p0ValidatePrepFile(file, totalBytes) {
   if (Number(totalBytes || 0) + size > P0_PREP_MAX_TOTAL) return { ok: false, ext, role: spec.role, label: spec.label, error: '本次导入合计将超过 30 MB 上限，请分批导入' };
   return { ok: true, ext, role: spec.role, label: spec.label };
 }
+/* ---------- 浏览器端解析 Word(.docx) / Excel(.xlsx)：无需本机代理 ---------- */
+function p0XmlUnesc(s) {
+  return String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(Number(d)); }).replace(/&amp;/g, '&');
+}
+async function p0InflateRaw(u8) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器版本过旧，无法在浏览器内解析 Word/Excel（需新版 Edge/Chrome）；请改用 http://127.0.0.1:8787/ 页面');
+  const ds = new DecompressionStream('deflate-raw');
+  const stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function p0ZipOpen(buf) {
+  const u8 = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  if (u8.length < 22) throw new Error('文件过小，不是有效的 Office 文档');
+  let eocd = -1;
+  const min = Math.max(0, u8.length - 66000);
+  for (let i = u8.length - 22; i >= min; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('不是有效的 Office 文档（缺少 ZIP 目录；文件可能已加密、改名或损坏）');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const entries = {};
+  const dec = new TextDecoder('utf-8');
+  for (let i = 0; i < count; i++) {
+    if (off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize = dv.getUint32(off + 20, true);
+    const nlen = dv.getUint16(off + 28, true);
+    const elen = dv.getUint16(off + 30, true);
+    const clen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = dec.decode(u8.subarray(off + 46, off + 46 + nlen));
+    entries[name] = { method: method, csize: csize, lho: lho };
+    off += 46 + nlen + elen + clen;
+  }
+  return { u8: u8, dv: dv, entries: entries };
+}
+async function p0ZipRead(z, name) {
+  const e = z.entries[name];
+  if (!e) return null;
+  const dv = z.dv, u8 = z.u8;
+  if (e.lho + 30 > u8.length || dv.getUint32(e.lho, true) !== 0x04034b50) throw new Error('Office 文档内部结构损坏（ZIP 头不完整）');
+  const nlen = dv.getUint16(e.lho + 26, true);
+  const elen = dv.getUint16(e.lho + 28, true);
+  const start = e.lho + 30 + nlen + elen;
+  const data = u8.subarray(start, start + e.csize);
+  if (e.method === 0) return data;
+  if (e.method === 8) return await p0InflateRaw(data);
+  throw new Error('Office 文档使用了不支持的压缩方式（method=' + e.method + '）');
+}
+async function p0ClientDocx(file) {
+  const buf = await p0FileArrayBuffer(file);
+  const z = p0ZipOpen(buf);
+  const raw = await p0ZipRead(z, 'word/document.xml');
+  if (!raw) throw new Error('DOCX 内缺少正文（word/document.xml）；可能是旧版 .doc 改名或文件已损坏，请用 Word 另存为 .docx 后重试');
+  let s = new TextDecoder('utf-8').decode(raw);
+  s = s.replace(/<w:instrText[^>]*>[\s\S]*?<\/w:instrText>/g, '');
+  s = s.replace(/<w:delText[^>]*>[\s\S]*?<\/w:delText>/g, '');
+  s = s.replace(/<w:tab\b[^>]*\/>/g, '\t').replace(/<w:br\b[^>]*\/>/g, '\n').replace(/<w:cr\b[^>]*\/>/g, '\n');
+  s = s.replace(/<\/w:p>/g, '\n').replace(/<\/w:tr>/g, '\n').replace(/<\/w:tc>/g, '\t');
+  s = s.replace(/<[^>]+>/g, '');
+  s = p0XmlUnesc(s).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (s.replace(/\s/g, '').length < 5) throw new Error('Word 文档中未提取到文字（可能只含图片或文本框）；可把文字复制粘贴到「技术材料」');
+  return { text: s, method: 'docx 浏览器端解析（无需代理）', meta: { format: 'docx' } };
+}
+function p0ColIndex(letters) {
+  let n = 0;
+  const s = String(letters || '').toUpperCase();
+  for (let i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64);
+  return Math.max(0, n - 1);
+}
+async function p0ClientXlsx(file) {
+  const buf = await p0FileArrayBuffer(file);
+  const z = p0ZipOpen(buf);
+  const dec = new TextDecoder('utf-8');
+  const ssRaw = await p0ZipRead(z, 'xl/sharedStrings.xml');
+  const shared = [];
+  if (ssRaw) {
+    const xml = dec.decode(ssRaw);
+    const re = /<si[^>]*>([\s\S]*?)<\/si>/g;
+    let m;
+    while ((m = re.exec(xml))) {
+      const t = (m[1].match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).map(function (x) { return p0XmlUnesc(x.replace(/<[^>]+>/g, '')); }).join('');
+      shared.push(t);
+    }
+  }
+  const sheetNames = Object.keys(z.entries).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); })
+    .sort(function (a, b) { return Number(a.replace(/\D+/g, '')) - Number(b.replace(/\D+/g, '')); });
+  if (!sheetNames.length) throw new Error('Excel 文件中未找到工作表（可能已加密或不是 .xlsx）');
+  const out = [];
+  let totalRows = 0, maxCols = 0;
+  for (let i = 0; i < sheetNames.length; i++) {
+    const raw = await p0ZipRead(z, sheetNames[i]);
+    if (!raw) continue;
+    const xml = dec.decode(raw);
+    const rows = [];
+    const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+    let rm;
+    while ((rm = rowRe.exec(xml))) {
+      const cells = [];
+      const cRe = /<c\b[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g;
+      let cm;
+      while ((cm = cRe.exec(rm[0]))) {
+        const tag = cm[0].slice(0, cm[0].indexOf('>') + 1);
+        const refM = /\br="([A-Z]+)\d+"/.exec(tag);
+        const tM = /\bt="([^"]+)"/.exec(tag);
+        const col = refM ? p0ColIndex(refM[1]) : cells.length;
+        const inner = cm[1] || '';
+        const vm = /<v[^>]*>([\s\S]*?)<\/v>/.exec(inner);
+        let val = '';
+        if (tM && tM[1] === 's' && vm) val = shared[Number(vm[1])] || '';
+        else if (tM && tM[1] === 'inlineStr') val = (inner.match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).map(function (x) { return p0XmlUnesc(x.replace(/<[^>]+>/g, '')); }).join('');
+        else if (tM && tM[1] === 'b' && vm) val = vm[1] === '1' ? 'TRUE' : 'FALSE';
+        else if (vm) val = p0XmlUnesc(vm[1]);
+        val = String(val).replace(/[\t\r\n]+/g, ' ');
+        while (cells.length < col) cells.push('');
+        cells[col] = val;
+      }
+      if (cells.some(function (x) { return String(x).trim(); })) {
+        rows.push(cells.join('\t'));
+        totalRows++;
+        if (cells.length > maxCols) maxCols = cells.length;
+      }
+      if (rows.length >= 2000) break;
+    }
+    out.push('【工作表 ' + (i + 1) + '】\n' + (rows.join('\n') || '（空工作表）'));
+  }
+  const text = out.join('\n\n').trim();
+  if (!text.replace(/\s/g, '')) throw new Error('Excel 文件中未提取到单元格内容');
+  return { text: text, method: 'xlsx 浏览器端解析（无需代理）', meta: { rows: totalRows, cols: maxCols, sheets: sheetNames.length } };
+}
 async function p0ProcessPrepFile(entry, file) {
   const ext = entry.ext, role = entry.role;
   entry.status = 'ok';
@@ -1127,11 +1266,33 @@ async function p0ProcessPrepFile(entry, file) {
   let text = '', encoding = '', method = '', meta = null;
   const notes = [];
   if (role === 'doc' || role === 'pdf' || (role === 'table' && ext === 'xlsx')) {
-    const r = await p0ServerExtract(file);
+    let r = null;
+    let usedClient = false;
+    const canClient = (ext === 'docx' || ext === 'xlsx');
+    const blocked = p0PrepBlockedLocal();
+    if (blocked) {
+      if (canClient) {
+        r = await (ext === 'docx' ? p0ClientDocx(file) : p0ClientXlsx(file));
+        usedClient = true;
+      } else {
+        const origin = (typeof location !== 'undefined' && location.origin && location.origin !== 'null') ? location.origin : '本地文件';
+        throw new Error('当前页面（' + origin + '）无法访问本机代理 127.0.0.1:8787，PDF 无法解析（扫描件需要本机 OCR）。请在本机双击 server/start.bat，用 http://127.0.0.1:8787/ 页面重新导入；或把 PDF 文字复制粘贴到「技术材料」；Word / Excel / 文本 / 图片无需代理即可解析。');
+      }
+    } else {
+      try {
+        r = await p0ServerExtract(file);
+      } catch (e) {
+        const em = String((e && e.message) || '');
+        if (canClient && /无法连接本机代理|Failed to fetch|NetworkError|Load failed|fetch failed|ECONNREFUSED|解析超时|HTTP 404|返回内容无法解析/i.test(em)) {
+          r = await (ext === 'docx' ? p0ClientDocx(file) : p0ClientXlsx(file));
+          usedClient = true;
+        } else throw e;
+      }
+    }
     text = String(r.text || '');
     method = r.method || (ext === 'pdf' ? 'pdf 文本提取' : ext === 'docx' ? 'docx 自动提取' : 'xlsx 表格提取');
     meta = r.meta || null;
-    encoding = '服务端提取';
+    encoding = usedClient ? '浏览器内解析' : '服务端提取';
   } else {
     const buf = await p0FileArrayBuffer(file);
     const dec = p0DecodeTextBuffer(buf);
@@ -1903,11 +2064,12 @@ function p0SourceFields() {
 function initP0() {
   try { p0Secrecy = localStorage.getItem(P0_SECRECY_LS) === '1'; } catch (e) { p0Secrecy = false; }
   const cb = p0El('secrecyToggle'); if (cb) cb.checked = p0Secrecy;
-  updateSecrecyUI();
-  refreshDataTarget();
-  renderPromptLedger();
-  renderSearchArchive();
-  renderDraftQaAuto('');
+  const safe = (fn) => { try { fn(); } catch (e) { console.warn('initP0', e); } };
+  try { updateSecrecyUI(); } catch (e) { console.warn('initP0', e); }
+  safe(refreshDataTarget);
+  safe(renderPromptLedger);
+  safe(renderSearchArchive);
+  safe(function () { renderDraftQaAuto(''); });
   const dz = p0El('prepDrop');
   if (dz) {
     const stopEv = e => { if (e && e.preventDefault) e.preventDefault(); if (e && e.stopPropagation) e.stopPropagation(); };
@@ -1925,9 +2087,9 @@ function initP0() {
     if (p0PrepManualTimer) clearTimeout(p0PrepManualTimer);
     p0PrepManualTimer = setTimeout(() => { try { p0RenderPrepFiles(); p0RefreshPrepAnalysis(); } catch (e) {} }, 350);
   });
-  p0UpdatePrepEnvNote();
-  p0RenderPrepFiles();
-  p0RefreshPrepAnalysis();
+  safe(p0UpdatePrepEnvNote);
+  safe(p0RenderPrepFiles);
+  safe(p0RefreshPrepAnalysis);
   const di = p0El('draftIdea'); if (di) di.addEventListener('input', () => updateDraftScrubNote());
   const ds = p0El('draftSource'); if (ds) ds.addEventListener('change', () => { updateDraftScrubNote(); const p = p0El('draftPublished'); if (p) p.disabled = ds.value !== 'paper'; });
   const p = p0El('draftPublished'); if (p && (!ds || ds.value !== 'paper')) p.disabled = true;

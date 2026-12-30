@@ -578,7 +578,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="drop-zone" id="prepDrop">
         <input type="file" id="prepFiles" multiple accept=".txt,.md,.markdown,.log,.csv,.tsv,.json,.xml,.yaml,.yml,.html,.htm,.docx,.pdf,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.svg" onchange="importPrepFiles()">
         <div class="drop-tip">可一次选择多个不同类型的文件，或把文件拖到本区域。单文件 ≤ 8 MB，单次 ≤ 20 个、合计 ≤ 30 MB。<br>
-        文本类（txt / md / csv / tsv / json / xml / html / yaml / 代码文本）在浏览器直接解析（自动识别 UTF-8 / GBK）；Word（.docx）/ PDF / Excel（.xlsx）由本机代理解析；PDF 无文字层（扫描件）时，本机自动尝试 Windows OCR 识别（最多 40 页，结果需人工核对）；旧版 .doc / .xls 请另存后再导入；单独上传的图片作为附图素材收录（不做 OCR）。</div>
+        文本类（txt / md / csv / tsv / json / xml / html / yaml / 代码文本）在浏览器直接解析（自动识别 UTF-8 / GBK）；Word（.docx）/ Excel（.xlsx）在浏览器内即可解析（解压 + 读 XML，不需要代理；本机代理在线时会优先用代理解析）；PDF 需要本机代理（http://127.0.0.1:8787/ 页面或已连通的代理），无文字层的扫描件由本机自动尝试 Windows OCR 识别（最多 40 页，结果需人工核对）；旧版 .doc / .xls 请另存后再导入；单独上传的图片作为附图素材收录（不做 OCR）。</div>
       </div>
       <div class="file-note" id="prepFileNote">尚未导入文件。导入后会自动解析并分析内容，生成可供交底书与权利要求树使用的素材画像。</div>
     </div>
@@ -982,8 +982,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=3.23"></script>
-<script src="app.js?v=3.23"></script>
-<script src="ext-tools.js?v=3.23"></script>
+<script src="config.js?v=3.24"></script>
+<script src="app.js?v=3.24"></script>
+<script src="ext-tools.js?v=3.24"></script>
 </body>
 </html>

@@ -1417,9 +1417,31 @@ ${src.slice(0, 500)}
     const title = rawTitle && rawTitle !== '未提供' ? rawTitle : '一种用于' + topic + '的方法';
     const claimTitle = /^一种/.test(title) ? title : '一种' + title;
     const fullTitle = /方法|装置|系统|试剂盒|设备|组合物/.test(claimTitle) ? claimTitle : claimTitle + '的方法';
-    const feats = idea.split(/\n|；|;|\d+[.、)]/)
-      .map(function (x) { return x.replace(/^\s*[Ss]\d+\s*[.、)]?\s*/, '').trim(); })
-      .filter(function (x) { return x.length >= 4; }).slice(0, 12);
+    // v3.24：按显式步骤标记切分（S1：/步骤1：/（1）/1、），不按小数点切，避免把 “0.1%”“5 mL” 切碎
+    const stepMarkRe = /^(?:S\s*\d{1,2}|Step\s*\d{1,2}|步骤\s*\d{1,2})\s*[：:.、)）]\s*(.+)$|^[（(]\s*\d{1,2}\s*[)）]\s*(.+)$|^\d{1,2}\s*[、)）]\s*(.+)$|^\d{1,2}[.．]\s*(?!\d)(.+)$/;
+    let feats = [];
+    let _cur = '';
+    String(idea || '').replace(/\r/g, '').split('\n').forEach(function (ln) {
+      const l = ln.replace(/^\s*[-*•·]\s*/, '').trim();
+      if (!l) return;
+      const m = stepMarkRe.exec(l);
+      if (m) {
+        if (_cur) feats.push(_cur);
+        _cur = String(m[1] || m[2] || m[3] || m[4] || '').trim();
+      } else if (_cur) {
+        _cur += l;
+      } else if (/^(本方法|本发明|该方法|本方案|本申请|本技术|目的|核心|为解[决决])/.test(l)) {
+        /* 概述/目的句不作为步骤特征 */
+      } else if (l.length >= 6) {
+        feats.push(l);
+      }
+    });
+    if (_cur) feats.push(_cur);
+    if (feats.length < 2) feats = String(idea || '').replace(/\r/g, '').split(/[。；;\n]/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 6; });
+    feats = feats.map(function (x) { return x.replace(/[；;。]+$/, '').trim(); })
+      .filter(function (x) { return x.length >= 4; })
+      .map(function (x) { return x.length > 160 ? x.slice(0, 160) + '…' : x; })
+      .slice(0, 12);
     const featLines = feats.map(function (f, i) { return `   S${i + 1}. ${f}；`; }).join('\n')
       || '   【待补充：从您的技术方案中拆分必要技术特征】';
     const dataBlock = dataLines.length
@@ -2610,13 +2632,23 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
   }
 
   if (!aiOnline || !CFG.apiBase) {
-    const offlineNotice = (kind) => '<div class="notice" style="margin:14px 0"><span class="ni">i</span><div>' +
-      (isLocalHost()
-        ? '<b>本机代理未连通</b>：本次结果由规则引擎生成，未调用大模型。请确认 <code>server/start.bat</code> 正在运行，然后点下方重新检测（页面每 10 秒自动重试）。'
-        : '<b>当前是分享版（纯静态网页，没有模型）</b>：本次由规则引擎生成结构化' + (kind === 'oa' ? '分析' : '初稿') + '，未调用大模型。') +
-      ' <button class="btn sm" onclick="detectAI()">重新检测</button> <button class="btn sm ghost" onclick="switchView(\'settings\')">去设置接口</button>' +
-      (isLocalHost() ? ' <button class="btn sm ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开同源页面</button>' : '') +
-      '</div></div>';
+    const offlineNotice = (kind) => {
+      const isDraft = kind === 'draft';
+      const boxStyle = isDraft ? 'margin:14px 0;border-color:var(--red);background:#fff3f0' : 'margin:14px 0';
+      const iconStyle = isDraft ? 'background:var(--red-soft);color:var(--red)' : '';
+      const title = isDraft
+        ? '未连接模型：下面<b>不是 AI 撰写的初稿</b>，只是规则引擎拼出的框架草稿（内容浅、逻辑弱）'
+        : (isLocalHost() ? '本机代理未连通' : '当前是分享版（纯静态网页，没有模型）');
+      const body = isLocalHost()
+        ? '本次结果由规则引擎生成，未调用大模型。请双击运行 <code>server/start.bat</code>（会自动打开 http://127.0.0.1:8787/ ），然后点下方「重新检测」再重新生成。'
+        : '本次由规则引擎生成结构化' + (kind === 'oa' ? '分析' : '初稿') + '，未调用大模型。公网静态页被浏览器禁止访问本机模型；在本机使用请点「打开本机版」，或到「⚙ 设置」填入自己的 OpenAI 兼容接口地址。';
+      return '<div class="notice" style="' + boxStyle + '"><span class="ni" style="' + iconStyle + '">!</span><div>' +
+        '<b>' + title + '</b><br>' + body +
+        ' <button class="btn sm" onclick="detectAI()">重新检测</button>' +
+        ' <button class="btn sm ghost" onclick="location.href=\'http://127.0.0.1:8787/\'">打开本机版（127.0.0.1:8787）</button>' +
+        ' <button class="btn sm ghost" onclick="switchView(\'settings\')">去设置接口</button>' +
+        '</div></div>';
+    };
 
     // 检索类任务（检索 / 简报 / 初稿）：先尝试真实检索（EPO OPS / 内置库），再给规则引擎框架
     if (kind === 'search' || kind === 'brief' || kind === 'draft' || kind === 'assessment') {
@@ -2677,10 +2709,12 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
         const text = ruleEngine('draft', content2);
         cache[resultId] = text;
         window._lastDraftText = text;
-        result.innerHTML = (ret ? renderRetrieval(ret) : '') + offlineNotice('draft') + mdRender(text);
-        meta.textContent = '未连接模型 · 规则引擎初稿' + (ret && ret.patents ? (' · 已关联 ' + ret.patents.length + ' 件专利作避让比对') : ' · 未取得检索结果');
+        result.innerHTML = (ret ? renderRetrieval(ret) : '') + offlineNotice('draft') +
+          '<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--ink-3);font-size:13px">展开查看规则引擎框架草稿（非 AI 初稿，仅结构参考）</summary><div style="margin-top:12px">' +
+          mdRender(text) + '</div></details>';
+        meta.textContent = '未连接模型 · 规则引擎框架草稿（非 AI 初稿）' + (ret && ret.patents ? (' · 已关联 ' + ret.patents.length + ' 件专利') : ' · 未取得检索结果');
         renderDraftExtras(ret, text);
-        toast(ret && ret.patents && ret.patents.length ? ('规则引擎初稿已生成，已关联 ' + ret.patents.length + ' 件专利作避让依据') : '规则引擎初稿已生成（未取得检索结果）');
+        toast('未连接模型：未生成 AI 初稿，仅输出规则引擎框架草稿（见上方提示）');
         btn.disabled = false; btn.innerHTML = original;
         return;
       }
@@ -2778,6 +2812,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
   let head = '';          // 检索结果区（流式过程中先渲染，失败时也保留）
   let ret = null;         // 最近一次检索结果，供 catch / 收尾使用
   let retSeen = false;
+  let streamText = '';    // 已流式收到的正文，供 catch 保留（避免中断时把已生成内容整段丢掉）
   try {
     const reqBody = { action: kind, system: sys, prompt: user, domain: currentDomain };
     if (opts && opts.online === false) reqBody.online = false;
@@ -2850,6 +2885,7 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
         meta.textContent = '已开始输出（首字 ' + (obj.ms / 1000).toFixed(1) + 's）';
       } else if (name === 'delta') {
         text += obj.t;
+        streamText = text;
         schedule();
         const sec = ((Date.now() - t0) / 1000).toFixed(0);
         meta.textContent = '生成中 · ' + text.length + ' 字 · ' + sec + 's';
@@ -2939,8 +2975,22 @@ async function callAI(kind, userContent, btnId, resultId, metaId, boxId, opts) {
       '请检查 server/config.json 的接口地址与模型；模型推理较慢时请耐心等待。</span></div></div>';
     if (kind === 'oa') { try { renderOAExtras(userContent, ''); } catch (e2) {} }
     // 检索结果已渲染时保留，不因后续生成失败而把真实专利一起抹掉
-    result.innerHTML = head + failHtml;
-    meta.textContent = '失败' + (ret && ret.patents ? ' · 已检索 ' + ret.patents.length + ' 件' : '');
+    const _keep = String(streamText || '');
+    if (_keep.length > 80) {
+      // v3.24：流式中断时保留已生成的正文（此前会整段丢弃，用户只看到错误块）
+      cache[resultId] = _keep;
+      if (kind === 'draft') window._lastDraftText = _keep;
+      let kb; try { kb = mdRender(_keep); } catch (e2) { kb = '<pre class="raw">' + esc(_keep) + '</pre>'; }
+      const keepHtml = '<div class="notice" style="border-color:var(--red);margin-top:14px"><span class="ni" style="background:var(--red-soft);color:var(--red)">!</span><div>' +
+        '<b>' + failTitle + '（已保留上面已生成的 ' + _keep.length + ' 字，内容没有丢失）</b><br>' + esc(e.message) +
+        '<br><span style="color:var(--ink-3)">可先复制/导出已生成部分；也可以稍后点「重新生成」。若本机模型较慢，长文生成中途超时属正常，重试即可。</span></div></div>';
+      result.innerHTML = head + kb + keepHtml;
+      meta.textContent = '生成中断 · 已保留 ' + _keep.length + ' 字';
+      if (kind === 'draft') { try { renderDraftExtras(ret, _keep); } catch (e3) {} }
+    } else {
+      result.innerHTML = head + failHtml;
+      meta.textContent = '失败' + (ret && ret.patents ? ' · 已检索 ' + ret.patents.length + ' 件' : '');
+    }
   } finally {
     btn.disabled = false;
     btn.innerHTML = original;
